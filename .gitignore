@@ -1,0 +1,21 @@
+# Binários compilados de screensaver
+*.scr
+*.exe
+
+# Pastas de build temporárias
+bin/
+obj/
+
+# Sistema operacional e editores
+Thumbs.db
+Desktop.ini
+desktop.ini
+*.tmp
+*.log
+.vscode/
+.idea/
+
+# Credenciais / ambiente local
+.env
+.env.local
+.env.pass
