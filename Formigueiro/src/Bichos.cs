@@ -1,0 +1,219 @@
+// As formigas na tela: cada operária da colônia tem um corpo que caminha colado na terra, no fungo ou na folha, atrás da posição que a simulação lhe dá.
+// Perto, as pernas pisam de verdade no relevo; a meia distância, em um plano; de longe, uma malha só, com o passo já gravado.
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Formigueiro
+{
+    /// <summary>O corpo de uma formiga no mundo em três dimensões. Guarda dois instantes, para o movimento ser contínuo entre dois passos da simulação.</summary>
+    sealed class Bicho
+    {
+        public int id, semente, visto; public Casta casta; public float tam; public V3 p0, p1, n0 = new V3(0, 1, 0), n1 = new V3(0, 1, 0), f0 = new V3(1, 0, 0), f1 = new V3(1, 0, 0); public float a0, a1, vel; public Formiga corpo; public int usouCorpo, grau; public bool novo = true, fora, escondida; public float modo, fundo; public byte tarefa, carga, folha; public float px, alvoV, estreito; public bool solta, parada; public int especie; public float asas, voo, pondo; public V3 alvo, nAlvo, olha;
+        public V3 P(float t) { return V3.Mix(p0, p1, t); } public V3 N(float t) { return V3.Mix(n0, n1, t).N; } public V3 F(float t) { return V3.Mix(f0, f1, t); }
+    }
+
+    /// <summary>As malhas de um tipo de formiga: completa, leve e as fases do passo em uma peça só.</summary>
+    sealed class Casca
+    {
+        public readonly Modelo mod; public readonly int forma; public readonly Lote[] cheia = new Lote[(int)Peca.Total], media = new Lote[(int)Peca.Total], leve = new Lote[(int)Peca.Total], minima = new Lote[(int)Peca.Total], tosca = new Lote[(int)Peca.Total]; public const int Fases = 8; public readonly Lote[] longe = new Lote[Fases], pontinho = new Lote[Fases], migalha = new Lote[Fases];
+        static Modelo Fazer(float soldado, int forma, float g) { return forma == 0 ? new Modelo(soldado, g) : new Modelo(forma, g); }
+        /// <summary>Esculpir uma formiga custa meio segundo de todos os núcleos. O resultado fica guardado e serve até o programa mudar.</summary>
+        public Casca(Pintor p, float soldado, int forma)
+        {
+            this.forma = forma; const int P = (int)Peca.Total; string nome = "forma" + forma + (soldado > 0 ? "s" : ""); mod = Fazer(soldado, forma, 0); Pronta[] q = Pronta.Ler(nome); if (q == null || q.Length != P * 5 + Fases * 3) { q = Esculpir(soldado, forma); Pronta[] g = q; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Pronta.Guardar(nome, g); }); }
+            Lote[][] onde = { cheia, media, leve, minima, tosca }; for (int k = 0; k < 5; k++) for (int i = 0; i < P; i++) onde[k][i] = p.Novo(q[k * P + i]); for (int i = 0; i < Fases; i++) { longe[i] = p.Novo(q[P * 5 + i]); pontinho[i] = p.Novo(q[P * 5 + Fases + i]); migalha[i] = p.Novo(q[P * 5 + Fases * 2 + i]); pontinho[i].magro = migalha[i]; longe[i].magro = p.economico ? migalha[i] : pontinho[i]; } for (int i = 0; i < P; i++) { minima[i].magro = tosca[i]; cheia[i].magro = leve[i]; media[i].magro = minima[i]; leve[i].magro = minima[i]; }
+        }
+        static Pronta[] Esculpir(float soldado, int forma)
+        {
+            const int P = (int)Peca.Total; float[] grao = { 1, 1.5f, 2.5f, 3.6f, 10.5f, 15 }; Modelo[] m = new Modelo[6]; Parallel.For(0, 6, i => { m[i] = Fazer(soldado, forma, grao[i]); }); Pronta[] q = new Pronta[P * 5 + Fases * 3];
+            Parallel.For(0, q.Length, i => { if (i < P * 5) { q[i] = new Pronta(m[i / P].pecas[i % P]); return; } int k = i - P * 5; if (k >= Fases * 2) { q[i] = new Pronta(Resumir(m[5], (k % Fases) / (float)Fases)); return; } bool ponto = k >= Fases; q[i] = new Pronta(Assar(ponto ? m[5] : m[4], (k % Fases) / (float)Fases, ponto ? 2.3f : 1.5f)); }); return q;
+        }
+        /// <summary>A formiga de poucos pontos na tela: três bolotas e pernas de fita, com menos de duzentos triângulos.</summary>
+        static Malha Resumir(Modelo mod, float fase)
+        {
+            Malha r = new Malha(); Formiga f = new Formiga(mod, 1, 5) { mexeCabeca = 0 }; f.tinta = new V3(1, 1, 1); f.Plano(new V3(0, 0, 0), new V3(0, 1, 0), new V3(1, 0, 0), fase, 12, 1);
+            f.Montar(delegate(Peca q, Pose m, V3 t, float s)
+            {
+                if (q == Peca.MandibulaE || q == Peca.MandibulaD || q == Peca.Cintura) return; Malha o = mod.pecas[(int)q]; int n = o.NumV; if (n == 0) return; V3 a = o.P(0), b = a, cor = new V3(0, 0, 0); for (int i = 0; i < n; i++) { V3 p = o.P(i); a = new V3(Math.Min(a.x, p.x), Math.Min(a.y, p.y), Math.Min(a.z, p.z)); b = new V3(Math.Max(b.x, p.x), Math.Max(b.y, p.y), Math.Max(b.z, p.z)); int k = i * Malha.Campos; cor += new V3(o.v[k + 6], o.v[k + 7], o.v[k + 8]) * (1f / n); } V3 c = (a + b) * .5f, d = (b - a) * .5f; int tipo = (int)o.v[11];
+                if (q >= Peca.Escapo) { for (int j = 0; j < 2; j++) { V3 lado = j == 0 ? m.Y * Math.Max(.13f, d.y * 1.1f) : m.Z * Math.Max(.13f, d.z * 1.1f), nn = (j == 0 ? m.Z : m.Y).N, p0 = m.P(new V3(a.x, c.y, c.z)), p1 = m.P(new V3(b.x, c.y, c.z)); int v = r.Vert(p0 - lado, nn, cor, .2f, 1, tipo, 0, 0); r.Vert(p0 + lado, nn, cor, .2f, 1, tipo, 0, 0); r.Vert(p1 + lado * .7f, nn, cor, .2f, 1, tipo, 0, 0); r.Vert(p1 - lado * .7f, nn, cor, .2f, 1, tipo, 0, 0); r.Tri(v, v + 1, v + 2); r.Tri(v, v + 2, v + 3); } return; }
+                const int A = 6, H = 4; d = d * (q == Peca.Torax ? .80f : .96f); int v0 = r.NumV; for (int y = 0; y <= H; y++) for (int x = 0; x < A; x++) { double la = Math.PI * y / H, lo = Math.PI * 2 * x / A; V3 e = new V3(Math.Cos(la), Math.Sin(la) * Math.Cos(lo), Math.Sin(la) * Math.Sin(lo)); r.Vert(m.P(new V3(c.x + e.x * d.x, c.y + e.y * d.y, c.z + e.z * d.z)), (m.X * (e.x / d.x) + m.Y * (e.y / d.y) + m.Z * (e.z / d.z)).N, cor, .25f, 1, tipo, 0, 0); }
+                for (int y = 0; y < H; y++) for (int x = 0; x < A; x++) { int i0 = v0 + y * A + x, i1 = v0 + y * A + (x + 1) % A; if (y > 0) r.Tri(i0, i1, i0 + A); if (y < H - 1) r.Tri(i1, i1 + A, i0 + A); }
+            });
+            return r;
+        }
+        static Malha Assar(Modelo mod, float fase, float grossa)
+        {
+            Malha r = new Malha(); Formiga f = new Formiga(mod, 1, 5) { mexeCabeca = 0 }; f.tinta = new V3(1, 1, 1); f.Plano(new V3(0, 0, 0), new V3(0, 1, 0), new V3(1, 0, 0), fase, 12, 1);
+            f.Montar(delegate(Peca q, Pose m, V3 t, float s) { Malha o = mod.pecas[(int)q]; bool perna = q >= Peca.Escapo; if (perna) { m.Y = m.Y * grossa; m.Z = m.Z * grossa; } int v0 = r.NumV, n = o.iniPelo < 0 ? o.i.Count : o.iniPelo; float[] v = o.v.ToArray(); int nv = 0; for (int i = 0; i < n; i++) nv = Math.Max(nv, o.i[i] + 1); for (int i = 0; i < nv; i++) { int k = i * Malha.Campos; V3 p = m.P(new V3(v[k], v[k + 1], v[k + 2])), c = new V3(v[k + 3], v[k + 4], v[k + 5]), nn = (m.X * (c.x / V3.Ponto(m.X, m.X)) + m.Y * (c.y / V3.Ponto(m.Y, m.Y)) + m.Z * (c.z / V3.Ponto(m.Z, m.Z))).N; r.Vert(p, nn, new V3(v[k + 6], v[k + 7], v[k + 8]), v[k + 9], v[k + 10], (int)v[k + 11], 0, 0); } for (int i = 0; i < n; i++) r.i.Add(o.i[i] + v0); });
+            return r;
+        }
+    }
+
+    sealed partial class Palco
+    {
+        const float Tamanho = 8.2f; const int MaxPerto = 44, MaxMedio = 520;   // mm de uma cortadeira na escala 1
+        Casca operaria, soldada; readonly Dictionary<int, Bicho> bichos = new Dictionary<int, Bicho>(); public readonly List<Bicho> ativos = new List<Bicho>(); int volta; Lote[] pedacos, pedacosLeves; Lote grao, bolinha; Interior dentro; long passoVisto = -1; bool modoCorte = true; public int quantasPerto, quantasMedias, quantasLonge;
+        /// <summary>Atualiza os corpos a cada passo da simulação. Só cuida de quem pode aparecer.</summary>
+        void Passear(Olhar o, bool corteAgora)
+        {
+            if (corteAgora != modoCorte) { bichos.Clear(); ativos.Clear(); modoCorte = corteAgora; passoVisto = -1; } if (passoVisto == c.passo) return; int pulou = passoVisto < 0 ? 1 : (int)Math.Min(20, c.passo - passoVisto); passoVisto = c.passo; volta++; ativos.Clear(); double dia = c.DiaAgora; float margem = 26;
+            foreach (Obreira b in c.eco.gente)
+            {
+                if (b.nasce > dia || b.tarefa == (byte)Tarefa.Fora) continue; bool fora = b.lugar == 1; float x = Terreno.MmX(b.x), y = fora ? 0 : Terreno.MmY(b.y), z = fora ? Terreno.MmZ(b.y) : -8; if (!corteAgora && !fora && y < -34) continue; Bicho q; bool tem = bichos.TryGetValue(b.id, out q); if (!o.Ve(x, y + (fora ? 8 : 0), z, margem)) { if (tem) bichos.Remove(b.id); continue; }
+                if (!tem) { bichos[b.id] = q = new Bicho { id = b.id, semente = b.semente, casta = b.casta }; float h = (b.semente >> 3 & 255) / 255f; q.modo = b.casta >= Casta.Cortadeira ? h < .52f ? 0 : h < .82f ? 1 : 2 : h < .80f ? 0 : h < .92f ? 1 : 2; q.fundo = (b.semente >> 11 & 255) / 255f; q.a1 = h * 7; } q.tam = b.tam; q.visto = volta; ativos.Add(q); q.solta = false; q.estreito = 0; q.tarefa = b.tarefa; q.carga = b.carga; q.folha = b.folha; Alvo(q, b, fora, x, y, corteAgora, pulou);
+            }
+            Especiais(o, corteAgora, pulou);
+            if (volta % 40 == 0) { List<int> l = new List<int>(); foreach (KeyValuePair<int, Bicho> kv in bichos) if (kv.Value.visto != volta && kv.Key != -1) l.Add(kv.Key); foreach (int k in l) bichos.Remove(k); }
+            if (ativos.Count > 60) Parallel.For(0, ativos.Count, new ParallelOptions { MaxDegreeOfParallelism = Oficina.Linhas }, i => Mover(ativos[i])); else for (int i = 0; i < ativos.Count; i++) Mover(ativos[i]); Separar();
+        }
+        /// <summary>Onde o corpo deve estar, conforme o que a operária está fazendo.</summary>
+        void Alvo(Bicho q, Obreira b, bool fora, float x, float y, bool corteAgora, int pulou)
+        {
+            q.p0 = q.p1; q.n0 = q.n1; q.f0 = q.f1; q.a0 = q.a1; q.fora = fora; q.alvoV = Math.Max(1.6f, 1.6f * pulou); q.olha = new V3(b.dx, fora ? 0 : -b.dy, fora ? -b.dy : 0); q.parada = b.espera > 0;
+            if (fora) { float z = Terreno.MmZ(b.y); q.alvo = new V3(x, 0, z); if (b.extra == 0 && b.tarefa >= (byte)Tarefa.Escalar && b.tarefa <= (byte)Tarefa.Descer && planta != null) { float u = b.parada > 0 ? R.Cl(1 - b.espera / (float)b.parada, 0, 1) : 1; planta.Subida(b.folha, (Tarefa)b.tarefa, u, b.semente, c.folhas[b.folha % c.folhas.Length], out q.alvo, out q.nAlvo, out q.olha, out q.estreito); q.solta = true; } }
+            else { int k = corteAgora ? dentro.Camara(x, y) : -1; Horta h = k < 0 ? null : dentro.hortas[k]; bool horta = h != null && h.nivel > .02f && (q.modo == 0 || q.especie != 0) && Math.Abs(x - h.cx) < h.rx * .92f; if (horta) { q.alvo = h.Lugar((x - h.cx) / (h.rx * .92f), (y - h.cy) / h.ry); q.alvo.z -= 5 * q.fundo; } else q.alvo = new V3(x, y + (horta ? 0 : q.modo == 0 ? -4.5f : q.modo == 2 ? 4.5f : 0), q.modo == 1 ? -16 : -2.5f - 7.5f * q.fundo); }
+        }
+        void Mover(Bicho q)
+        {
+            float passo = q.alvoV; if (q.solta) { q.p1 = q.novo ? q.alvo : q.p0 + Limitar(q.alvo - q.p0, passo * 1.4f); q.n1 = V3.Mix(q.n0, q.nAlvo, q.novo ? 1 : .25f).N; q.a1 = q.a0 + (q.p1 - q.p0).Tam / Escala(q); Virar(q, q.olha, q.novo ? 1 : .22f); if (q.novo) { q.p0 = q.p1; q.n0 = q.n1; q.f0 = q.f1; q.a0 = q.a1; q.novo = false; } return; }
+            if (q.fora || !modoCorte)
+            {
+                Terreiro t = piso.Chao; V3 a; V3 n; if (q.fora) { a = new V3(q.alvo.x, t.Altura(q.alvo.x, q.alvo.z), q.alvo.z); n = t.NormalChao(a.x, a.z, 1.2f); }
+                else { float d = -q.alvo.y, g = q.fundo * 6.28f + q.id, r = 5.2f + 2.6f * R.S(12, 0, d); a = new V3(t.t.buracoX + r * Math.Cos(g), -d, -6 + r * Math.Sin(g)); n = new V3(-Math.Cos(g), .55f + .5f * R.S(10, 0, d), -Math.Sin(g)).N; if (d > 30) q.escondida = true; else q.escondida = false; }
+                if (q.fora) q.escondida = false; V3 v = a - q.p0; if (q.novo || v.Tam > 40) { q.p1 = q.p0 = a; q.n1 = q.n0 = n; Virar(q, q.olha, 1); q.f0 = q.f1; q.a0 = q.a1; q.novo = false; return; } V3 m = Limitar(v, passo); q.p1 = q.p0 + m; q.n1 = V3.Mix(q.n0, n, .5f).N; q.a1 = q.a0 + m.Tam / Escala(q); Virar(q, m.Tam > .15f ? m : q.olha, m.Tam > .15f ? .45f : .12f); return;
+            }
+            // dentro do ninho: rasteja pela superfície mais próxima, puxada pela posição da simulação
+            { V3 v = q.alvo - q.p0; if (q.novo || v.Tam > 34) { V3 p = q.alvo; V3 n = new V3(0, 1, 0); for (int i = 0; i < 10; i++) { float d = Inclinar(p, out n); if (Math.Abs(d) < .05f && i > 0) break; p = p - n * R.Cl(d, -4, 4); } q.p1 = q.p0 = p; q.n1 = q.n0 = n; Virar(q, q.olha, 1); q.f0 = q.f1; q.novo = false; return; } V3 t = v - q.n0 * V3.Ponto(v, q.n0); t = Limitar(t, passo); if (t.Tam < .12f && q.parada) t = new V3(0, 0, 0); V3 p2 = q.p0 + t, n2; float e = Inclinar(p2, out n2); p2 = p2 - n2 * R.Cl(e, -1.5f, 1.5f); q.p1 = p2; q.n1 = V3.Mix(q.n0, n2, .55f).N; float anda = (q.p1 - q.p0).Tam; q.a1 = q.a0 + anda / Escala(q); Virar(q, anda > .2f ? q.p1 - q.p0 : q.olha, anda > .2f ? .40f : .10f); }
+        }
+        float Inclinar(V3 p, out V3 n)
+        {
+            const float e = 1.1f; float a = dentro.Base(new V3(p.x + e, p.y - e, p.z - e)), b = dentro.Base(new V3(p.x - e, p.y - e, p.z + e)), c1 = dentro.Base(new V3(p.x - e, p.y + e, p.z - e)), d = dentro.Base(new V3(p.x + e, p.y + e, p.z + e)); n = new V3(a - b - c1 + d, -a - b + c1 + d, -a + b - c1 + d).N; return (a + b + c1 + d) * .25f;
+        }
+        static V3 Limitar(V3 v, float m) { float t = v.Tam; return t > m ? v * (m / t) : v; }
+        static void Virar(Bicho q, V3 d, float k) { d = d - q.n1 * V3.Ponto(d, q.n1); if (d.Tam < 1e-3f) d = q.f0; V3 f = q.f0 - q.n1 * V3.Ponto(q.f0, q.n1); f = f.N; d = d.N; if (V3.Ponto(f, d) < -.6f && k < 1) d = (d + V3.Cruz(q.n1, f) * ((q.id & 1) * 2 - 1)).N; q.f1 = (f + (d - f) * k).N; q.a1 += (q.f1 - f).Tam * 2.2f; }
+        static float Escala(Bicho q) { return q.especie == 2 ? q.tam / 9.4f : q.especie != 0 ? q.tam / 11.2f : q.casta == Casta.Soldado ? q.tam / 10.2f : q.tam / Tamanho; }
+        readonly Dictionary<int, List<Bicho>> perto = new Dictionary<int, List<Bicho>>();
+        /// <summary>Duas formigas não ocupam o mesmo lugar: quem está perto demais se afasta de lado.</summary>
+        void Separar()
+        {
+            const float C = 7; foreach (List<Bicho> l in perto.Values) l.Clear(); if (perto.Count > 4000) perto.Clear(); foreach (Bicho q in ativos) { if (q.escondida || q.solta) continue; int k = Caixa(q.p1, C, 0, 0, 0); List<Bicho> l; if (!perto.TryGetValue(k, out l)) perto[k] = l = new List<Bicho>(); l.Add(q); }
+            foreach (Bicho q in ativos)
+            {
+                if (q.escondida || q.solta) continue; V3 m = new V3(0, 0, 0); int n = 0; for (int i = 0; i < 27; i++) { List<Bicho> l; if (!perto.TryGetValue(Caixa(q.p1, C, i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1), out l)) continue; foreach (Bicho b in l) { if (b == q) continue; V3 d = q.p1 - b.p1; float r = (q.tam + b.tam) * .46f, t = d.Tam; if (t >= r) continue; if (t < .01f) { d = new V3((q.id & 3) - 1.5, 0, (q.id >> 2 & 3) - 1.5); t = d.Tam; } m = m + d * ((r - t) / r / t); if (++n > 6) break; } if (n > 6) break; }
+                if (n == 0) continue; m = m - q.n1 * V3.Ponto(m, q.n1); V3 lado = m; if (!q.parada) lado = m - q.f1 * (V3.Ponto(m, q.f1) * .5f); lado = Limitar(lado, .42f); q.p1 = q.p1 + lado; if (q.fora || !modoCorte) q.p1.y = q.fora ? piso.Chao.Altura(q.p1.x, q.p1.z) : q.p1.y;
+            }
+        }
+        static int Caixa(V3 p, float c, int i, int j, int k) { return ((int)Math.Floor(p.x / c) + i) * 73856093 ^ ((int)Math.Floor(p.y / c) + j) * 19349663 ^ ((int)Math.Floor(p.z / c) + k) * 83492791; }
+
+        void DesenharBichos(Olhar o, float t, float dt)
+        {
+            List<Bicho> l = new List<Bicho>(); foreach (Bicho q in ativos) { if (q.escondida) continue; V3 p = q.P(t); if (!o.Ve(p.x, p.y, p.z, q.carga == (byte)Carga.Folha ? 18 : 10)) continue; q.px = o.Pontos(p, this.p.h) * q.tam; l.Add(q); } l.Sort(delegate(Bicho a, Bicho b) { return b.px.CompareTo(a.px); }); float fator = economico ? .55f : 1;
+            // quem está perto pisa de verdade; depois vem o passo em um plano; o resto usa a malha com o passo gravado
+            int nP = 0, nM = 0; foreach (Bicho q in l) { q.grau = 2; Casca k = Pele(q); if (k == null) { q.grau = 3; continue; } if (q.px * fator > 62 && nP < MaxPerto && q.voo <= 0) { q.grau = 0; nP++; if (q.corpo == null || volta - q.usouCorpo > 3) { q.corpo = new Formiga(k.mod, Escala(q), q.semente & 4095); q.corpo.Semear(q.semente & 4095); q.corpo.tinta = q.corpo.tinta * 1.12f; } q.usouCorpo = volta; } else if (q.px * fator > 22 && nM < MaxMedio) { q.grau = 1; nM++; } }
+            quantasPerto = nP; quantasMedias = nM; quantasLonge = l.Count - nP - nM; int soma = nP * 3 + nM, partes = soma < 40 ? 1 : elencos.Length; int[] corta = new int[partes + 1]; { int a = 0, j = 1; for (int i = 0; i < l.Count && j < partes; i++) { a += l[i].grau == 0 ? 3 : l[i].grau == 1 ? 1 : 0; if (l[i].grau > 1 || a * partes >= soma * j) { corta[j++] = i + 1; if (l[i].grau > 1) break; } } int fim = Math.Min(l.Count, corta[j - 1]); while (j < partes) corta[j++] = fim; corta[partes] = l.Count; }
+            if (partes == 1) DesenharFaixa(l, 0, l.Count, elencos[0], o, t, dt); else { Parallel.For(0, partes, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(4, Oficina.Linhas) }, i => { Caderno.Atual = elencos[i].caderno; try { DesenharFaixa(l, corta[i], corta[i + 1], elencos[i], o, t, dt); } finally { Caderno.Atual = null; } }); foreach (Elenco e in elencos) e.caderno.Passar(o); }
+        }
+        Casca Pele(Bicho q) { return q.especie == 2 ? bitu : q.especie != 0 ? rainha : q.casta == Casta.Soldado ? soldada : operaria; }
+        void DesenharFaixa(List<Bicho> l, int ini, int fim, Elenco el, Olhar o, float t, float dt)
+        {
+            for (int j = ini; j < fim; j++)
+            {
+                Bicho q = l[j]; if (q.grau == 3) continue; Casca k = q.especie == 2 ? bitu : q.especie != 0 ? rainha : q.casta == Casta.Soldado ? soldada : operaria; if (k == null) continue; float e = Escala(q); V3 p = q.P(t), n = q.N(t), f = q.F(t); float fase = q.a0 + (q.a1 - q.a0) * t, an = (q.a1 - q.a0) * e * 10;
+                if (q.grau == 0)
+                {
+                    Formiga b = q.corpo; b.escala = e; b.estreito = q.estreito; Superficie s = q.solta ? null : (Superficie)(q.fora || !modoCorte ? (Superficie)piso.Chao : dentro); b.Seguir(dt, s, p, n, f, fase / 4.6f + (q.semente & 63) / 64f, an); Gesto(b, q); Montar(b, q.px > (q.especie != 0 ? 700 : 430) ? k.cheia : q.px > 165 ? k.media : q.px > 80 ? k.leve : k.minima, o); Vestir(b, q); Levar(b, q, k, el);
+                }
+                else if (q.grau == 1)
+                {
+                    Formiga b = el.Molde(this, q); b.escala = e; b.Semear(q.semente & 4095); b.tinta = b.tinta * 1.12f; b.tempo = relogio + (q.semente & 1023) * .05f; b.estreito = q.estreito; b.Plano(p, n, f, fase / 4.6f + (q.semente & 63) / 64f, an, 1); b.estreito = 0; Gesto(b, q); if (q.voo > 0) b.Pender(); Montar(b, q.px > 80 ? k.leve : q.px > 44 ? k.minima : k.tosca, null); Vestir(b, q); Levar(b, q, k, el); if (q.px > 40) o.Mancha(p + n * (1.8f * e), .9f * e);
+                }
+                else
+                {
+                    int fi = (int)((fase / 4.6f + (q.semente & 63) / 64f) * Casca.Fases % Casca.Fases); if (fi < 0) fi += Casca.Fases; float v = .92f + .30f * ((q.semente >> 5 & 255) / 255f); V3 x = (f - n * V3.Ponto(f, n)).N; Pose b = new Pose(x, n, V3.Cruz(x, n), p).Escala(e * 1.06f); (q.px > (economico ? 15 : 9) ? k.longe : q.px > (economico ? 8 : 4.5f) ? k.pontinho : k.migalha)[fi].Por(b, new V3(v, v, v), q.semente & 1023);
+                    if (q.carga == (byte)Carga.Folha) { V3 g = p + (x * 3.1f + n * 1.9f) * e; Pose lf = new Pose(-x, (n + x * .28f).N, V3.Cruz(-x, (n + x * .28f).N).N, g); pedacosLeves[q.semente % pedacos.Length].Por(lf.Escala(TamFolha(q, e)), CorFolha(q), q.semente & 255); } else if (q.carga == (byte)Carga.Grao) bolinha.Por(Pose.Em(p + (x * 3.4f + n * 1.2f) * e).Escala(1.0f), CorGrao(p), q.semente & 255); else if (q.carga == (byte)Carga.Cria) larva.Por(new Pose(x, n, V3.Cruz(x, n), p + (x * 3.6f + n * 1.4f) * e).Escala(1.5f), new V3(1, 1, 1), 0);
+                }
+            }
+        }
+        void Montar(Formiga b, Lote[] pecas, Olhar o) { b.Montar(delegate(Peca q, Pose m, V3 t, float s) { pecas[(int)q].Por(m, t, s); }); if (o != null) { o.Mancha(b.corpo.P(new V3(0, 0, 0)), .75f * b.escala); o.Mancha(b.cabeca.P(new V3(1.2, 0, 0)), .95f * b.escala); o.Mancha(b.corpo.P(new V3(-3.4, 0, 0)), .95f * b.escala); } }
+        /// <summary>O que as mandíbulas, a cabeça e o corpo fazem em cada tarefa.</summary>
+        void Gesto(Formiga b, Bicho q)
+        {
+            float t = b.tempo; b.abre = .25f; b.mexeCabeca = 1; b.ergue = 0; b.peso = 0; b.abaixa = 0; b.gasterBaixo = 0; b.altura = q.especie == 0 ? 1.95f : q.especie == 2 ? 2.0f : 2.2f; if (q.especie != 0) { b.mexeCabeca = .7f; if (q.pondo > 0) { b.gasterBaixo = .30f + .06f * (float)Math.Sin(t * 1.6f); b.abaixa = -.1f; } if (q.voo > 0) { b.gasterBaixo = .12f; b.abaixa = 0; } return; } Carga g = (Carga)q.carga; Tarefa a = (Tarefa)q.tarefa;
+            if (g == Carga.Folha) { b.abre = -.07f; b.mexeCabeca = .25f; b.ergue = .60f; b.peso = 1; } else if (g != Carga.Nada) { b.abre = g == Carga.Morta ? .4f : .62f; b.mexeCabeca = .35f; if (g == Carga.Morta) { b.ergue = .35f; b.peso = .6f; } }
+            else if (a == Tarefa.Cavar) { float c1 = (float)Math.Sin(t * 3.4f); b.abre = .45f + .40f * c1; b.ergue = -.10f + .16f * c1; b.mexeCabeca = .6f; b.abaixa = .22f; }
+            else if (a == Tarefa.Cortar) { b.abre = .30f + .34f * (float)Math.Sin(t * 7.5f); b.mexeCabeca = .3f; b.abaixa = .35f; b.gasterBaixo = -.15f; }
+            else if (a == Tarefa.Cuidar && q.parada) { b.abaixa = .30f; b.ergue = -.12f; b.abre = .20f + .15f * (float)Math.Sin(t * 2.6f + q.id); }
+            else if (a == Tarefa.Repousar) { b.abaixa = .25f; b.mexeCabeca = .35f; }
+            else if (a == Tarefa.Lutar) { b.abre = .85f + .15f * (float)Math.Sin(t * 5); b.ergue = .42f; b.mexeCabeca = .7f; } else if (a == Tarefa.Guardar) { b.abre = .55f; b.ergue = .12f; }
+        }
+        static float TamFolha(Bicho q, float e) { return (10.2f + 3.4f * ((q.semente >> 7 & 255) / 255f)) * Math.Max(.72f, e); }
+        static V3 CorFolha(Bicho q) { float v = .86f + .28f * ((q.semente >> 9 & 127) / 127f); return new V3(.92 * v, .88 * v, 1.0 * v); }
+        V3 CorGrao(V3 p) { return modoCorte && p.y > -26 ? new V3(.62, .60, .62) : new V3(1, .97, .95); }
+        /// <summary>A folha é presa pelo canto, entre as duas mandíbulas, e fica rígida em relação à cabeça.</summary>
+        void Levar(Formiga b, Bicho q, Casca k, Elenco el)
+        {
+            if (q.carga == 0) return; V3 m = k.mod.mandibula; Pose h = b.cabeca; float e = b.escala;
+            if (q.carga == (byte)Carga.Folha)
+            {
+                V3 g = h.P(new V3(m.x + .82f, m.y - .08f, 0)), x = -h.X.N, y = h.Y.N; float gi = ((q.semente >> 3 & 127) / 127f - .5f) * .16f, ro = ((q.semente >> 10 & 127) / 127f - .5f) * .24f, tf = TamFolha(q, e); Pose fo = (new Pose(x, y, V3.Cruz(x, y), g) * Pose.GiraX(ro) * Pose.GiraY(gi)).Escala(tf); int qual = q.semente % pedacos.Length; (q.px > 40 ? pedacos : pedacosLeves)[qual].Por(fo, CorFolha(q), q.semente & 255);
+                bool guarda = c.eco.evento == TipoEvento.Forideos ? (q.semente & 3) != 0 : (q.semente & 15) == 3; if (guarda && q.px > 34) { V3 lp = fo.P(new V3(.10, .52 + .08 * Math.Sin(relogio * .4 + q.id), 0)); V3 ln = fo.Z.N; Formiga s = el.miuda; s.escala = .30f; s.Semear(q.semente & 511); s.tempo = relogio * 1.3f + q.id; s.Plano(lp + ln * .05f, ln, (fo.Y * .8f + fo.X * (float)Math.Sin(relogio * .3 + q.id)).N, 0, 0, 1); s.abre = .5f; s.ergue = .2f; s.mexeCabeca = 1.4f; Montar(s, q.px > 240 ? k.leve : q.px > 120 ? k.minima : k.tosca, null); }
+            }
+            else if (q.carga == (byte)Carga.Grao) grao.Por(new Pose(h.X.N, h.Y.N, h.Z.N, h.P(new V3(m.x + 1.0f, m.y - .30f, 0))).Escala(1.05f * Math.Max(.75f, e)), CorGrao(q.p1), q.semente & 63);
+            else if (q.carga == (byte)Carga.Lixo) grao.Por(new Pose(h.X.N, h.Y.N, h.Z.N, h.P(new V3(m.x + 1.0f, m.y - .20f, 0))).Escala(1.3f * Math.Max(.35f, e)), new V3(.55, .50, .36), q.semente & 63);
+            else if (q.carga == (byte)Carga.Cria) larva.Por(new Pose(h.Z.N, h.Y.N, -h.X.N, h.P(new V3(m.x + 1.0f, m.y - .15f, 0))).Escala(1.3f * Math.Max(.7f, e)), new V3(1, 1, 1), q.semente & 63);
+            else if (q.carga == (byte)Carga.Morta) { Morta z = null; foreach (Morta x in c.mortas) if (x.levadora == q.id) z = x; float ez = z == null ? .8f : z.tam / Tamanho; Formiga s = el.morta; s.escala = ez; s.Semear(q.semente & 511); s.tempo = 0; Encolher(s, h.P(new V3(m.x + 1.2f, m.y + .9f, 0)), h.Y.N, h.Z.N); Montar(s, operaria.minima, null); }
+        }
+        /// <summary>Corpo sem vida: pernas recolhidas, de lado.</summary>
+        void Encolher(Formiga s, V3 p, V3 n, V3 f) { s.Plano(p, n, f, .3f, 0, 1); s.Recolher(); s.abre = .1f; s.mexeCabeca = 0; s.ergue = -.5f; }
+        /// <summary>Corpos de apoio e anotações de cada linha de trabalho.</summary>
+        sealed class Elenco
+        {
+            public Formiga molde, moldeS, moldeR, moldeB, miuda, morta; public readonly Caderno caderno = new Caderno();
+            public Elenco(Palco p) { molde = new Formiga(p.operaria.mod, 1, 1); moldeS = new Formiga(p.soldada.mod, 1, 2); miuda = new Formiga(p.operaria.mod, .3f, 3); morta = new Formiga(p.operaria.mod, 1, 4); }
+            public Formiga Molde(Palco p, Bicho q) { if (q.especie == 2) return moldeB ?? (moldeB = new Formiga(p.bitu.mod, 1, 8)); if (q.especie != 0) return moldeR ?? (moldeR = new Formiga(p.rainha.mod, 1, 7)); return q.casta == Casta.Soldado ? moldeS : molde; }
+        }
+        Lote larva; Planta planta; readonly Elenco[] elencos = new Elenco[24]; Formiga morta;
+        void PrepararBichos()
+        {
+            if (molde != null) { operaria = molde.operaria; soldada = molde.soldada; rainha = molde.rainha; bitu = molde.bitu; pediuRainha = rainha != null; pediuBitu = bitu != null; pedacos = molde.pedacos; pedacosLeves = molde.pedacosLeves; grao = molde.grao; bolinha = molde.bolinha; } else Parallel.Invoke(delegate { operaria = new Casca(p, 0, 0); }, delegate { soldada = new Casca(p, 1, 0); }, delegate { pedacos = new Lote[10]; pedacosLeves = new Lote[10]; Parallel.For(0, 10, i => { pedacos[i] = p.Novo(Malhas.Folha(i)); pedacosLeves[i] = p.Novo(Malhas.Folha(i, true)); pedacos[i].magro = pedacosLeves[i]; }); }, delegate { grao = p.Novo(Malhas.Pedra(21, true, .10f)); }, delegate { bolinha = p.Novo(Malhas.Pedra(22, true, .30f)); });
+            for (int i = 0; i < elencos.Length; i++) elencos[i] = new Elenco(this); morta = elencos[0].morta;
+        }
+        void DesenharMortas(Olhar o) { foreach (Morta m in c.mortas) { if (m.levadora != 0) { bool leva = false; foreach (Obreira b in c.eco.gente) if (b.id == m.levadora) { leva = b.tarefa == (byte)Tarefa.LevarMorta; break; } if (leva) continue; } bool fora = m.lugar == 1; if (!fora && !modoCorte) continue; V3 p = new V3(Terreno.MmX(m.x), fora ? 0 : Terreno.MmY(m.y), fora ? Terreno.MmZ(m.y) : -6); if (!o.Ve(p.x, p.y, p.z, 10)) continue; V3 n; if (fora) { p = piso.Chao.Chao(p.x, p.z); n = piso.Chao.NormalChao(p.x, p.z, 1); } else { V3 q = p; n = new V3(0, 1, 0); for (int i = 0; i < 12; i++) { float d = dentro.Base(q); if (d < .1f) break; q = q - new V3(0, 1, 0) * Math.Min(d, 2); } p = q; } Formiga s = morta; s.escala = m.tam / Tamanho; s.Semear((int)(m.giro * 80)); s.tempo = 0; V3 l = new V3(Math.Cos(m.giro), 0, Math.Sin(m.giro)); Encolher(s, p + n * (.9f * s.escala), (n * .15f + V3.Cruz(l, n)).N, l); Montar(s, o.Pontos(p, this.p.h) * m.tam > 44 ? operaria.minima : operaria.tosca, null); } }
+    }
+}
+namespace Formigueiro
+{
+    sealed partial class Palco
+    {
+        Casca rainha, bitu; Lote asaF, asaT; Lobo lobo; Moscas moscas; V3 lobo0, lobo1, loboF0, loboF1; bool pediuRainha, pediuBitu, pediuLobo; bool loboNovo = true;
+        void PrepararAsas() { if (molde != null) { asaF = molde.asaF; asaT = molde.asaT; return; } asaF = p.Novo(Modelo.Asa(true)); asaT = p.Novo(Modelo.Asa(false)); asaF.alfa = asaT.alfa = true; asaF.sombra = asaT.sombra = false; }
+        /// <summary>A rainha, os alados e a aranha têm malhas próprias, feitas em segundo plano só quando vão aparecer.</summary>
+        void Especiais(Olhar o, bool corteAgora, int pulou)
+        {
+            if (!pediuRainha) { pediuRainha = true; of.Pedir(delegate { Casca k = new Casca(p, 0, 1); return delegate { rainha = k; }; }, true); } if (!pediuBitu && c.alados.Count > 0) { pediuBitu = true; of.Pedir(delegate { Casca k = new Casca(p, 0, 2); return delegate { bitu = k; }; }, false); }
+            Rainha r = c.rainha; if (r.corpo && (corteAgora || r.lugar == 1)) { Bicho q; if (!bichos.TryGetValue(-1, out q)) { bichos[-1] = q = new Bicho { id = -1, semente = 77, especie = 3, tam = 24.5f, casta = Casta.Nanitica, fundo = .12f }; } q.visto = volta; q.asas = r.asas; q.pondo = r.pondo; Por(q, r.lugar == 1, r.x, r.y, r.dx, r.dy, r.altura, corteAgora, pulou, r.espera > 0 || r.pondo > 0); if (!c.eco.rainhaViva) q.modo = 0; ativos.Add(q); }
+            foreach (Alado a in c.alados) { bool fora = a.lugar == 1; float x = Terreno.MmX(a.x), y = fora ? a.altura : Terreno.MmY(a.y), z = fora ? Terreno.MmZ(a.y) : -8; int id = -1000 - a.semente; Bicho q; bool tem = bichos.TryGetValue(id, out q); if (!corteAgora && !fora || !o.Ve(x, y, z, 40)) { if (tem) bichos.Remove(id); continue; } if (!tem) { float h = (a.semente & 255) / 255f; bichos[id] = q = new Bicho { id = id, semente = a.semente, especie = a.femea ? 1 : 2, tam = a.femea ? 21.5f + 1.5f * h : 13.5f + 1.5f * h, casta = Casta.Nanitica, asas = 1, fundo = h, modo = h < .7f ? 0 : 1 }; } q.visto = volta; Por(q, fora, a.x, a.y, a.dx, a.dy, a.altura, corteAgora, pulou, a.espera > 0 && a.estado != 4); ativos.Add(q); }
+        }
+        void Por(Bicho q, bool fora, float cx, float cy, float dx, float dy, float altura, bool corteAgora, int pulou, bool parada)
+        {
+            Obreira b = new Obreira { x = cx, y = cy, dx = dx, dy = dy, extra = -1, espera = (short)(parada ? 5 : 0) }; q.solta = false; q.estreito = 0; q.voo = 0; float x = Terreno.MmX(cx); Alvo(q, b, fora, x, fora ? 0 : Terreno.MmY(cy), corteAgora, pulou); if (q.especie == 3) q.alvoV = Math.Max(2.4f, q.alvoV); if (fora && altura > .3f) { float z = Terreno.MmZ(cy); q.alvo = new V3(x, corte.t.Altura(x, z) + altura, z); q.solta = true; q.voo = altura; q.alvoV = 60; q.nAlvo = new V3(-dx * .25, 1, .15).N; q.olha = new V3(dx, .1, -dy); }
+        }
+        /// <summary>Asas: dobradas sobre o corpo no chão; em voo, o batimento é um borrão.</summary>
+        void Vestir(Formiga b, Bicho q)
+        {
+            if (q.especie == 0 || q.asas <= 0) return; Pose t = b.corpo.Escala(b.escala); float cf = q.especie == 2 ? 10.8f : 11.6f, ct = cf * .70f; V3 cor = new V3(1, 1, 1); for (int s = -1; s <= 1; s += 2)
+            {
+                if (q.asas < .9f && s > 0) continue; V3 r1 = new V3(-.05, .92, .62 * s), r2 = new V3(-.75, .72, .60 * s); if (q.voo > 0) { for (int k = 0; k < 4; k++) { double g = .15 + .95 * Math.Sin(b.tempo * 170 + k * .55 + q.id); Asa(t, asaF, r1, new V3(-.18, Math.Sin(g), s * Math.Cos(g)), s, cf, cor * .5f); Asa(t, asaT, r2, new V3(-.42, Math.Sin(g * .9), s * Math.Cos(g * .9)), s, ct, cor * .5f); } continue; }
+                float vib = .02f * (float)Math.Sin(b.tempo * 2 + s); Asa(t, asaT, r2, new V3(-1, .06 + vib, s * .20), s, ct, cor); Asa(t, asaF, r1, new V3(-1, .13 + vib, s * .13), s, cf, cor);
+            }
+        }
+        static void Asa(Pose t, Lote l, V3 raiz, V3 dir, int s, float comp, V3 cor) { V3 x = dir.N, tras = new V3(-1, 0, 0); V3 z = tras - x * V3.Ponto(tras, x); if (z.Tam < .35f) z = new V3(0, 0, -s) - x * (-s * x.z); z = z.N; V3 y = V3.Cruz(z, x); l.Por((t * new Pose(x, y, z, raiz)).Escala(comp), cor, 0); }
+        void DesenharLobo(Olhar o, float frac, float dt)
+        {
+            Aranha a = c.aranha; if (!a.ativa) { loboNovo = true; return; } if (!pediuLobo) { pediuLobo = true; of.Pedir(delegate { Lobo l = new Lobo(p); return delegate { lobo = l; }; }, true); } if (loboPasso != c.passo) { loboPasso = c.passo; float x = Terreno.MmX(a.x), z = Terreno.MmZ(a.z); lobo0 = loboNovo ? new V3(x, 0, z) : lobo1; loboF0 = loboF1; lobo1 = new V3(x, 0, z); loboF1 = new V3(a.dx, 0, -a.dz); if (loboNovo) loboF0 = loboF1; loboNovo = false; }
+            V3 q = V3.Mix(lobo0, lobo1, frac), f = V3.Mix(loboF0, loboF1, frac); q.y = piso.Chao.Altura(q.x, q.z); if (lobo == null || !o.Ve(q.x, q.y, q.z, 34)) return; lobo.Seguir(dt, piso.Chao, q, f, a.ameaca * (a.estado == 3 ? 0 : .8f), a.estado == 2 ? 1 : 0); lobo.Desenhar(o);
+        }
+        long loboPasso = -1;
+    }
+}

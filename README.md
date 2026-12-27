@@ -7,6 +7,7 @@ Coleção pessoal de protetores de tela (screensavers) para Windows.
 | Pasta | Descrição | Status |
 | --- | --- | --- |
 | [`Eu Te Dou a Lua`](./Eu%20Te%20Dou%20a%20Lua) | Protetor de tela do Thiago para a Wis — uma história em 10 noites + álbum final em uma ilhota flutuante, com datas especiais. | Pronto |
+| [`Formigueiro`](./Formigueiro) | Colônia de saúvas em 3D que cresce só enquanto o protetor está na tela: cava, cultiva fungo, envelhece e, meses depois, dá lugar a outra. | Pronto |
 
 ## Como usar
 
