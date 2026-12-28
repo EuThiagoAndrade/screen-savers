@@ -6,11 +6,13 @@ Atualizado em 28/12/2026, à tarde.
 
 - **Eu Te Dou a Lua:** pronto.
 - **Formigueiro:** programa completo, na branch `formigueiro`. Falta terminar os testes abaixo. A `main` ainda não tem o Formigueiro.
+- **Governança:** níveis de risco, travas e verificação automática prontos na branch `formigueiro` desde 28/12. No GitHub, a `main` só bloqueia exclusão e reescrita do histórico, para todos. PR, aprovação e análise deixaram de ser obrigatórios, por decisão do responsável.
 
 ## Próximos passos, em ordem
 
 1. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas):** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir os picos de memória antes de publicar. Em 28/12 o responsável adiou este teste, porque precisava do computador.
-2. **Levar para a `main` por PR.** O GitHub exige uma aprovação de outra conta e a análise `Analyze (csharp)`. O responsável precisa decidir se mantém a exigência de aprovação.
+2. **Levar para a `main` por PR.** É nível 2 (`AGENTS.md`): revisão de outra IA, verificação passando no GitHub e aprovação do responsável. As regras novas entram na `main` nesse mesmo PR. Depois do merge, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
+3. **No computador de casa,** uma vez: `git pull` e `git config core.hooksPath .githooks`, para ligar as travas. No do trabalho, já estão ligadas.
 
 ## Melhoria futura
 
