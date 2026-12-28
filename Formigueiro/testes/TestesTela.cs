@@ -53,6 +53,20 @@ namespace Formigueiro
             }
             m.Encerrar(); Confere(pior <= 20, F("depois da primeira hora, a memória cresceu {0:0} MB", pior)); Confere(!File.Exists(Cofre.Arq("erros.txt")), "nenhum erro anotado");
         }
+        /// <summary>Os picos de memória, segundo a segundo, em velocidade normal e com a câmera sempre igual: picos pasta segundos [sorte].</summary>
+        static void Picos(string pasta, int segundos, long sorte)
+        {
+            Cofre.Pasta = pasta; Sala.sorte = sorte; Preferencias p = new Preferencias { cidade = "Cuiabá", limiteHoras = 0, qualidade = Qualidade.Alta }; DateTime agora = DateTime.Now; Motor m = Motor.Abrir(p, delegate { return agora; }, true); Process eu = Process.GetCurrentProcess(); List<double> usos = new List<double>(), fora = new List<double>(), quadros = new List<double>();
+            using (Sessao s = new Sessao(p, m, IntPtr.Zero, 1920, 1080, false, false, null))
+            {
+                Stopwatch sw = Stopwatch.StartNew(); for (int k = 0; k < segundos * 30; k++)
+                {
+                    double q0 = sw.Elapsed.TotalMilliseconds; s.Quadro(1 / 30.0); s.sala.p.g.Despejar(); if (k > 90) quadros.Add(sw.Elapsed.TotalMilliseconds - q0); agora = agora.AddSeconds(1 / 30.0); double falta = (k + 1) / 30.0 - sw.Elapsed.TotalSeconds; if (falta > .001) Thread.Sleep((int)(falta * 1000));
+                    if (k % 30 != 29) continue; eu.Refresh(); double uso = eu.WorkingSet64 / 1048576.0, net = GC.GetTotalMemory(false) / 1048576.0; usos.Add(uso); fora.Add(net); if (k % 150 == 149) Console.WriteLine(F("  {0} s: {1:0} em uso, {2:0} do .NET, {3:0} reservados, {4} limpezas, {5} malhas", (k + 1) / 30, uso, net, eu.PrivateMemorySize64 / 1048576.0, GC.CollectionCount(2), s.sala.p.Malhas));
+                }
+            }
+            double pior = 0, piorNet = 0, soma = 0; int acima = 0; foreach (double u in usos) { pior = Math.Max(pior, u); soma += u; if (u > 400) acima++; } foreach (double u in fora) piorNet = Math.Max(piorNet, u); quadros.Sort(); int lentos = quadros.Count - quadros.FindLastIndex(delegate(double x) { return x <= 33; }) - 1; Console.WriteLine(F("  quadros: metade até {0:0.0} ms, 99% até {1:0.0}, pior {2:0}, {3} de {4} acima de 33 ms", quadros[quadros.Count / 2], quadros[quadros.Count * 99 / 100], quadros[quadros.Count - 1], lentos, quadros.Count)); m.Encerrar(); Console.WriteLine(F("  média {0:0} MB, maior {1:0}, maior do .NET {2:0}, acima de 400 em {3} de {4} s", soma / usos.Count, pior, piorNet, acima, usos.Count)); Confere(pior <= 400, "a memória ficou dentro dos 400 MB");
+        }
         /// <summary>O plano aberto em qualquer formato de tela, já com o brilho da noite: aberto saída.png amostra "data hora" largura altura [lado de -1 a 1].</summary>
         static void Aberto(string[] a)
         {

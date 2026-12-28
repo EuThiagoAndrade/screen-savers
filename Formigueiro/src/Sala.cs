@@ -55,12 +55,12 @@ namespace Formigueiro
         /// <summary>grau: 0 qualidade alta, 1 econômica, 2 e 3 econômica com menos pontos, 4 sem placa de vídeo.</summary>
         public Sala(IntPtr janela, int w, int h, Colonia c, Preferencias pref, bool reduzir, int grau, int linhas = 0)
         {
-            naTela = janela != IntPtr.Zero; this.pref = pref; this.reduzir = reduzir; this.c = c; this.w = w; this.h = h; System.Diagnostics.Stopwatch s = System.Diagnostics.Stopwatch.StartNew(); g = new Gpu(janela, Lado(w, grau), Lado(h, grau), false); if (g.semPlaca) { grau = 4; g.Redimensionar(Lado(w, grau), Lado(h, grau)); } this.grau = grau; marcas = "placa " + s.ElapsedMilliseconds; p = new Pintor(g, Lado(w, grau), Lado(h, grau), grau > 0); marcas += ", pintor " + s.ElapsedMilliseconds; of = new Oficina(linhas > 0 ? linhas : Oficina.Linhas); casc = new Cascalho(p); pal = new Palco(p, of, casc, c) { comPlaca = pref.plaquinha }; dir = Dirigir(pal, c); Astros(); marcas += ", palco " + s.ElapsedMilliseconds; if (naTela) g.Alheia(janela);
+            naTela = janela != IntPtr.Zero; this.pref = pref; this.reduzir = reduzir; this.c = c; this.w = w; this.h = h; System.Diagnostics.Stopwatch s = System.Diagnostics.Stopwatch.StartNew(); g = new Gpu(janela, Lado(w, grau), Lado(h, grau), false); if (g.semPlaca) { grau = 4; g.Redimensionar(Lado(w, grau), Lado(h, grau)); } this.grau = grau; marcas = "placa " + s.ElapsedMilliseconds; p = new Pintor(g, Lado(w, grau), Lado(h, grau), grau > 0); marcas += ", pintor " + s.ElapsedMilliseconds; of = new Oficina(linhas > 0 ? linhas : Math.Min(4, Oficina.Linhas)); casc = new Cascalho(p); pal = new Palco(p, of, casc, c) { comPlaca = pref.plaquinha }; dir = Dirigir(pal, c); Astros(); marcas += ", palco " + s.ElapsedMilliseconds; if (naTela) g.Alheia(janela);
         }
         /// <summary>Passa a mostrar a mesma imagem em mais uma janela.</summary>
         public void Espelhar(IntPtr janela, int w, int h) { espelhos.Add(g.Outra(janela, w, h)); }
         static int Lado(int v, int grau) { return Math.Max(8, (int)(v * (grau >= 4 ? .334 : grau == 3 ? .5 : grau == 2 ? .72 : 1)) / 2 * 2); }
-        static long sorte = Environment.TickCount;
+        public static long sorte = Environment.TickCount;
         Diretor Dirigir(Palco q, Colonia d) { return new Diretor(d, delegate(float x, float z) { return q.piso.Chao.Altura(x, z); }, q.Preparar, q.NoPe, pref, reduzir, sorte += 7919); }
         public float Asp { get { return w / (float)h; } }
         public void Redimensionar(int nw, int nh) { if (nw < 8 || nh < 8 || nw == w && nh == h) return; w = nw; h = nh; p.Redimensionar(Lado(w, grau), Lado(h, grau)); }

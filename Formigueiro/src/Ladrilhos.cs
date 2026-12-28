@@ -5,7 +5,7 @@ using System.Threading;
 
 namespace Formigueiro
 {
-    /// <summary>Oficina: roda os trabalhos pesados em poucas linhas de execução, sem disputar o processador com quem estiver usando o PC.</summary>
+    /// <summary>Oficina: roda os trabalhos pesados em poucas linhas de execução (cada uma segura uns 15 MB enquanto esculpe), sem disputar o processador com quem estiver usando o PC.</summary>
     sealed class Oficina : IDisposable
     {
         readonly object trava = new object(); readonly LinkedList<Action> fila = new LinkedList<Action>(); readonly Queue<Action> prontos = new Queue<Action>(); int ativos; volatile bool fim; public Exception erro;
@@ -13,7 +13,7 @@ namespace Formigueiro
         public static int Linhas { get { return Math.Max(1, Math.Min(8, Environment.ProcessorCount - 2)); } }
         /// <summary>faz roda em segundo plano e devolve o que entregar na linha de execução do desenho.</summary>
         public void Pedir(Func<Action> faz, bool urgente) { Action a = delegate { Action pronto = null; try { pronto = faz(); } catch (Exception e) { erro = e; } lock (trava) { ativos--; if (pronto != null) prontos.Enqueue(pronto); Monitor.PulseAll(trava); } }; lock (trava) { if (urgente) fila.AddFirst(a); else fila.AddLast(a); ativos++; Monitor.PulseAll(trava); } }
-        void Trabalhar() { while (!fim) { Action a; lock (trava) { while (fila.Count == 0 && !fim) if (!Monitor.Wait(trava, 1500)) Escultor.Largar(); if (fim) return; if (fila.Count == 0) continue; a = fila.First.Value; fila.RemoveFirst(); } a(); } }
+        void Trabalhar() { while (!fim) { Action a; lock (trava) { while (fila.Count == 0 && !fim) if (!Monitor.Wait(trava, 1500)) Escultor.Largar(); if (fim) return; if (fila.Count == 0) continue; a = fila.First.Value; fila.RemoveFirst(); } a(); Palco.Varrer(); } }
         public bool Parada { get { lock (trava) return ativos == 0 && prontos.Count == 0; } }
         /// <summary>Entrega o que ficou pronto, até o limite pedido, para um quadro nunca engasgar.</summary>
         public int Entregar(int maximo) { int n = 0; while (n < maximo) { Action a; lock (trava) { if (prontos.Count == 0) break; a = prontos.Dequeue(); } a(); n++; } if (erro != null) { Exception e = erro; erro = null; throw new Exception("oficina: " + e.Message, e); } return n; }

@@ -6,7 +6,7 @@ using System.IO;
 namespace Formigueiro
 {
     /// <summary>Vértices e triângulos em vetores simples, prontos para a placa.</summary>
-    sealed class Pedaco { public Miudo miudo; public int tipo; public void Apertar() { if (miudo != null || ni == 0) return; tipo = (int)v[11]; miudo = new Miudo(v, nv, i, ni); v = null; i = null; } public float[] v; public int nv; public int[] i; public int ni; public Pedaco(int verts, int inds) { v = new float[verts * Malha.Campos]; i = new int[inds]; } public Malha ComoMalha() { Malha m = new Malha(); for (int k = 0; k < nv * Malha.Campos; k++) m.v.Add(v[k]); for (int k = 0; k < ni; k++) m.i.Add(i[k]); return m; } }
+    sealed class Pedaco { public Miudo miudo; public int tipo; public void Apertar() { if (miudo != null) return; if (ni == 0) { v = new float[0]; i = new int[0]; nv = 0; return; } tipo = (int)v[11]; miudo = new Miudo(v, nv, i, ni); v = null; i = null; } public float[] v; public int nv; public int[] i; public int ni; public Pedaco(int verts, int inds) { v = new float[verts * Malha.Campos]; i = new int[inds]; } public Malha ComoMalha() { Malha m = new Malha(); for (int k = 0; k < nv * Malha.Campos; k++) m.v.Add(v[k]); for (int k = 0; k < ni; k++) m.i.Add(i[k]); return m; } }
 
     /// <summary>Uma malha pronta para subir para a placa, que também pode ser guardada em disco.</summary>
     sealed class Pronta
@@ -52,12 +52,13 @@ namespace Formigueiro
     sealed class Escultor
     {
         public delegate float Fino(V3 p, float liso); public delegate void Tinta(V3 p, V3 n, out V3 cor, out float brilho, ref float camada);
-        float[] largo = new float[0], fino = new float[0]; int[] id = new int[0]; bool[] ativo = new bool[0];
+        float[] largo = new float[0], fino = new float[0], verts = new float[4096 * Malha.Campos]; int[] id = new int[0], inds = new int[16384]; bool[] ativo = new bool[0];
         /// <summary>Uma instância por linha de execução: os vetores de trabalho são reaproveitados.</summary>
         [ThreadStatic] static Escultor meu; public static Escultor Meu { get { return meu ?? (meu = new Escultor()); } } public static void Largar() { meu = null; }
 
         /// <summary>
         /// Extrai a superfície dentro da caixa. As bordas usam uma célula a mais do lado menor, de modo que dois pedaços vizinhos se encaixam sem fresta.
+        /// O pedaço usa os vetores de trabalho desta linha de execução: chame Apertar antes de extrair outro.
         /// casca: até que distância do volume liso o detalhe pode deslocar a superfície.
         /// </summary>
         public Pedaco Extrair(Func<V3, float> liso, Fino detalhe, V3 min, int nx, int ny, int nz, float h, int bloco, float casca, Tinta tinta, int tipo, float u, float w)
@@ -66,7 +67,7 @@ namespace Formigueiro
             if (largo.Length < gx * gy * gz) largo = new float[gx * gy * gz]; if (ativo.Length < bx * by * bz) ativo = new bool[bx * by * bz]; for (int z = 0; z < gz; z++) for (int y = 0; y < gy; y++) for (int x = 0; x < gx; x++) largo[(z * gy + y) * gx + x] = liso(new V3(min.x + (x - Mar) * H, min.y + (y - Mar) * H, min.z + (z - Mar) * H));
             int vx = bx * bloco + 1, vy = by * bloco + 1, vz = bz * bloco + 1, total = vx * vy * vz; if (fino.Length < total) { fino = new float[total]; id = new int[total]; } bool algum = false; float lim = casca + H * .95f;
             for (int z = 0; z < bz; z++) for (int y = 0; y < by; y++) for (int x = 0; x < bx; x++) { int o = ((z + Mar) * gy + y + Mar) * gx + x + Mar; float mi = 1e9f, ma = -1e9f; for (int k = 0; k < 8; k++) { float d = largo[o + (k & 1) + (k >> 1 & 1) * gx + (k >> 2) * gx * gy]; if (d < mi) mi = d; if (d > ma) ma = d; } bool a = mi < lim && ma > -lim; ativo[(z * by + y) * bx + x] = a; algum |= a; }
-            Pedaco r = new Pedaco(algum ? 4096 : 0, algum ? 16384 : 0); if (!algum) return r;
+            Pedaco r = new Pedaco(0, 0); if (!algum) return r; r.v = verts; r.i = inds;
             // valores finos: cada bloco ativo escreve os seus; os nós compartilhados recebem o mesmo valor dos dois lados
             for (int z = 0; z < bz; z++) for (int y = 0; y < by; y++) for (int x = 0; x < bx; x++)
                     {
@@ -102,7 +103,7 @@ namespace Formigueiro
                             if (d0) { I[q] = a0; I[q + 1] = a1; I[q + 2] = a2; I[q + 3] = a0; I[q + 4] = a2; I[q + 5] = a3; } else { I[q] = a0; I[q + 1] = a2; I[q + 2] = a1; I[q + 3] = a0; I[q + 4] = a3; I[q + 5] = a2; }
                         }
                     }
-            return r;
+            verts = r.v; inds = r.i; return r;
         }
         static readonly int[] Ea = { 0, 2, 4, 6, 0, 1, 4, 5, 0, 1, 2, 3 }, Eb = { 1, 3, 5, 7, 2, 3, 6, 7, 4, 5, 6, 7 };
         float Amostra(V3 p, V3 min, float H, int gx, int gy, int gz, int mar)

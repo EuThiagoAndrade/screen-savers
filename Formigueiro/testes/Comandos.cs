@@ -2,7 +2,7 @@ namespace Formigueiro
 {
     static partial class Simulador
     {
-        const string Lista = "economia [colônias], planos [quantos], folhaplanos arquivo [semente] [quantos], vida [colônias] [semanas] [aceleração] [pasta], estado, matar pasta (uso interno), ciclo [sementes], texturas assets saída, amostras pasta [semente], camera [minutos] [amostra], foto (ver Fotos.cs), aberto (ver TestesTela.cs), abertura, filme e perfil (ver Filmes.cs e Fotos.cs), tela, fim pasta prefixo, ceu, longa pasta minutos [real], diario semente dias pasta [número] [nome], visitar pasta prefixo, configurar pasta prefixo, preparar pasta [amostra], bancada arquivo [soldado] [giro] [incl] [zoom]";
+        const string Lista = "economia [colônias], planos [quantos], folhaplanos arquivo [semente] [quantos], vida [colônias] [semanas] [aceleração] [pasta], estado, matar pasta (uso interno), ciclo [sementes], texturas assets saída, amostras pasta [semente], camera [minutos] [amostra], foto (ver Fotos.cs), aberto (ver TestesTela.cs), abertura, filme e perfil (ver Filmes.cs e Fotos.cs), tela, fim pasta prefixo, ceu, longa pasta minutos [real], picos pasta segundos [sorte], diario semente dias pasta [número] [nome], visitar pasta prefixo, configurar pasta prefixo, preparar pasta [amostra], bancada arquivo [soldado] [giro] [incl] [zoom]";
         static bool Comando(string c, string[] a)
         {
             if (c == "economia") { TestarEconomia(a.Length > 1 ? int.Parse(a[1]) : 200); return true; }
@@ -24,6 +24,7 @@ namespace Formigueiro
             if (c == "ceu") { TestarCeu(); return true; }
             if (c == "aberto") { Aberto(a); return true; }
             if (c == "longa") { Longa(a[1], int.Parse(a[2]), a.Length > 3 && a[3] == "real"); return true; }
+            if (c == "picos") { Picos(a[1], int.Parse(a[2]), a.Length > 3 ? long.Parse(a[3]) : 1); return true; }
             if (c == "remexer") { Remexer(int.Parse(a[1]), a.Length < 3 || a[2] != "sem", a.Length > 2 && a[2] == "degraus"); return true; }
             if (c == "abertura") { MedirAbertura(); return true; }
             if (c == "filme") { Filmar(a); return true; }

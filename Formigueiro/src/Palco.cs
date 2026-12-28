@@ -46,13 +46,16 @@ namespace Formigueiro
             List<Guardado> g = new List<Guardado>(); corte.Guardados(g); piso.Guardados(g); foreach (Canteiro q in canteiros) if (!q.pedido) for (int i = 0; i < 3; i++) if (q.malha[i] != null && q.malha[3] != null) { Canteiro a = q; int k = i; g.Add(new Guardado { l = q.malha[i], solta = delegate { p.Tirar(a.malha[k]); a.malha[k] = null; } }); }
             Guardado.Enxugar(g, p.vez, economico ? 40 << 20 : 64 << 20, economico ? 28 << 20 : 48 << 20);
         }
+        /// <summary>Esculpir deixa vetores grandes para trás, e o .NET pode levar um minuto para recolher. Passou do limite, a limpeza começa já, em segundo plano, para não parar a imagem.</summary>
+        public static void Varrer() { int t = Environment.TickCount; if (GC.GetTotalMemory(false) <= 64L << 20 || t - varrido < 250) return; varrido = t; GC.Collect(2, GCCollectionMode.Forced, false); }
+        static int varrido;
         /// <summary>fracao: quanto do próximo passo da simulação já passou, de 0 a 1.</summary>
         public Olhar Montar(Plano q, Ceu ceu, float dt, float fracao)
         {
             relogio += dt; agora += dt; ceuAlt = (float)ceu.solAlt; tomado = c.Tomado; Olhar o = Mirar(q); float px = Pontos(q); Luz.Acender(o, ceu, c.chuva, c.molhado, c.seca, c.agua, 0); Luz.Astros(o, ceu, .92f); Marca(0);
             if (q.corte) { int n = Corte.Nivel(px, economico); corte.Atualizar(c.mundo, agora, o, n, delegate(Terreno t) { piso.Trocar(t); TrocarInterior(); }); corte.Pedir(o, n, true); Jardinar(o, Math.Min(3, n), true); Marca(1); DesenharJardins(o, Math.Min(3, n)); Marca(2); DesenharFace(o); DesenharAgua(o); Marca(3); corte.Desenhar(o, n, p.h); Marca(4); if (o.zona == 2) { piso.Pedir(o, true, 0, true); piso.Desenhar(o, true, 0, p.h); } }
             else { int n = Piso.Nivel(px, economico); corte.Atualizar(c.mundo, agora, null, 3, delegate(Terreno t) { piso.Trocar(t); TrocarInterior(); }); piso.Pedir(o, false, n, true); piso.Desenhar(o, false, n, p.h); }
-            if (p.vez % 240 == 0) Enxugar();
+            if (p.vez % 240 == 0) Enxugar(); if (p.vez % 60 == 0) Varrer();
             Marca(5); planta.tempo = relogio; Passear(o, q.corte); Marca(6); DesenharBichos(o, fracao, dt); Marca(7); DesenharMortas(o); Marca(8); if (o.zona != 0) { DesenharQuintal(o, ceu, q.corte); DesenharLobo(o, fracao, dt); if (c.eco.evento == TipoEvento.Forideos) { if (moscas == null) moscas = new Moscas(p, asaT); moscas.Voar(dt, ativos, fracao); moscas.Desenhar(o); } }
             Marca(9); return o;
         }
