@@ -17,6 +17,18 @@ Dê dois cliques em `Visitar.cmd`. Abre uma janela com o tempo parado, e ali o m
 
 Antes de o protetor rodar pela primeira vez, a visita mostra uma colônia de exemplo.
 
+## O que o computador precisa
+
+| | Mínimo recomendado | Onde foi testado |
+| --- | --- | --- |
+| Windows | 11, ou 10 de 64 bits (versão 1903 ou mais nova) | 11 |
+| Memória | 8 GB | 16 GB |
+| Placa de vídeo | Compatível com DirectX 10 | GTX 1660 SUPER e RTX 3060 |
+
+O mínimo é uma estimativa: ainda não testei em computador com 8 GB nem com vídeo integrado. Se a imagem ficar lenta, use a qualidade **Econômica**.
+
+Num teste de 2 horas em Full HD, sem abrir janela, o programa usou em média 255 MB de memória, com picos curtos de até 468 MB.
+
 ## Instalar
 
 1. Dê dois cliques em `Instalar.cmd`.
@@ -24,7 +36,7 @@ Antes de o protetor rodar pela primeira vez, a visita mostra uma colônia de exe
 
 O instalador também põe **Visitar a colônia** no menu Iniciar.
 
-É feito para o Windows 11 e para o Windows 10 de 64 bits (versão 1903 ou mais nova), sem instalar mais nada. Só foi testado no Windows 11. Em outro computador, copie `Instalar.cmd`, `Visitar.cmd` e `Formigueiro.scr` juntos.
+Não precisa instalar mais nada. Em outro computador, copie `Instalar.cmd`, `Visitar.cmd` e `Formigueiro.scr` juntos.
 
 Se o Windows mostrar "O Windows protegeu o seu PC", é porque o programa não tem assinatura digital: **Mais informações > Executar assim mesmo**. Em computador de empresa, a equipe de TI pode bloquear protetores de tela ou impor outro.
 

@@ -1,6 +1,6 @@
 # Onde estamos
 
-Atualizado em 27/12/2026, à noite.
+Atualizado em 28/12/2026, à tarde.
 
 ## Situação
 
@@ -9,10 +9,13 @@ Atualizado em 27/12/2026, à noite.
 
 ## Próximos passos, em ordem
 
-1. **Repetir o teste de memória de 2 horas.** Foi parado aos 32 minutos, a pedido do responsável. Comandos na seção seguinte.
-2. **Decidir sobre a memória.** A meta é 400 MB. No trecho feito, a média foi 183 MB, com uma medição de 434 MB aos 155 s. Se o teste completo mostrar mais picos, corrigir antes de instalar.
-3. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas):** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L.
-4. **Levar para a `main` por PR.** O GitHub exige uma aprovação de outra conta e a análise `Analyze (csharp)`. O responsável precisa decidir se mantém a exigência de aprovação.
+1. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas):** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir os picos de memória antes de publicar. Em 28/12 o responsável adiou este teste, porque precisava do computador.
+2. **Levar para a `main` por PR.** O GitHub exige uma aprovação de outra conta e a análise `Analyze (csharp)`. O responsável precisa decidir se mantém a exigência de aprovação.
+
+## Melhoria futura
+
+- **Reduzir os picos de memória.** O teste de 2 horas de 28/12 chegou a 468 MB, contra a meta de 400 MB, com 22 segundos acima dela em 7200. O responsável aceitou o resultado: os picos são raros e curtos, e não impedem a publicação. Depois de uma correção, repetir o teste de 2 horas.
+- **Testar em computador mais simples,** com 8 GB de memória ou vídeo integrado. O mínimo recomendado no `LEIA-ME.md` é estimativa.
 
 ## Teste de memória
 
@@ -29,9 +32,24 @@ O número 7200 é a duração em segundos; o 5 é o sorteio da câmera, que se r
 
 A colônia de teste fica em `Formigueiro/testes/bin/apoio`, fora do Git: só existe em quem copiou a pasta inteira. Sem ela, o simulador começa uma colônia nova, e o teste vale menos.
 
+## Resultados por computador
+
+O responsável desenvolve em dois computadores. Anote sempre em qual deles o teste rodou.
+
+| | Trabalho | Casa |
+|---|---|---|
+| Placa de vídeo | GTX 1660 SUPER | RTX 3060 |
+| Duração | 2 horas, completo | 32 minutos, interrompido |
+| Uso médio | 255 MB | 183 MB |
+| Maior uso | 468 MB | 434 MB |
+| Tempo acima de 400 MB | 22 s | não registrado |
+
+No trabalho: i7-12700, 16 GB de memória, só 2,7 GB livres antes do teste. Nessa situação o Windows pode recolher memória do programa e baixar o uso medido. A memória reservada chegou a 1114 MB. De 215909 quadros, 906 passaram de 33 ms; o pior levou 166 ms.
+
 ## O que já se sabe da memória
 
 - Não há vazamento: em 2 horas, o uso em repouso ficou perto de 305 MB do início ao fim (versão anterior à correção).
-- Os picos, de até 830 MB, vinham de lixo do .NET ao esculpir o terreno na troca de cena. O commit `fa32ff8` corrigiu a causa.
+- Os picos, de até 830 MB, vinham de lixo do .NET ao esculpir o terreno na troca de cena. O commit `fa32ff8` reduziu os picos, mas não acabou com eles.
 - Medições a cada 10 minutos escondem os picos.
-- Os números dependem da placa de vídeo. Os daqui são de uma RTX 3060.
+- No teste de 28/12, os picos continuam depois do `fa32ff8`. O registro mostra quatro momentos acima da meta. Em três (375, 715 e 6825 s), o .NET ocupava de 152 a 258 MB, contra cerca de 30 a 40 MB logo antes; no outro (5390 s), só 75 MB. Todos passaram em segundos. A causa ainda não foi investigada.
+- Os números dependem da placa de vídeo. Os dois primeiros itens são de uma RTX 3060.
