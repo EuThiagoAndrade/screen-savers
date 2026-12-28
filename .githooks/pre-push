@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Bloqueia reescrita e exclusão da main. Para desfazer, use git revert (AGENTS.md).
+set -euo pipefail
+
+nulo='^0+$'
+
+while read -r _ local_sha remote_ref remote_sha; do
+  [[ "${remote_ref:-}" == "refs/heads/main" ]] || continue
+  if [[ "$local_sha" =~ $nulo ]]; then
+    echo "bloqueado: exclusão da main"
+    exit 1
+  fi
+  if [[ ! "$remote_sha" =~ $nulo ]] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    echo "bloqueado: este push reescreve a main. Faça git pull e, para desfazer algo, use git revert."
+    exit 1
+  fi
+done

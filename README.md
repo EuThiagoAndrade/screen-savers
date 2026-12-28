@@ -49,4 +49,6 @@ Cada protetor fica na própria pasta:
 - `src`: o código;
 - `assets`: as imagens de referência.
 
+Na raiz, `scripts/verificar.ps1` gera os protetores e roda os testes sem abrir janela. O GitHub faz o mesmo a cada envio.
+
 As regras para agentes de código estão em [AGENTS.md](AGENTS.md).

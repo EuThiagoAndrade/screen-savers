@@ -10,8 +10,40 @@ O briefing do Formigueiro está em `Formigueiro/colonia-de-sauvas.md`, e o plano
 
 ## Começo e fim de sessão
 
-- Ao começar, leia `STATE.md`: onde estamos e qual é o próximo passo. Confira o estado real (`git status`, branch atual) antes de alterar qualquer coisa.
+- Ao começar, leia `STATE.md`: onde estamos e qual é o próximo passo. O responsável alterna entre dois computadores: rode `git fetch` e confira o estado real (`git status`, branch atual) antes de alterar qualquer coisa.
+- Em cada cópia nova do repositório, ligue as travas uma vez: `git config core.hooksPath .githooks`.
 - Ao terminar, atualize o `STATE.md`, em uma página no máximo.
+
+## Níveis de risco
+
+Governança adaptada do `terra-sinal` e do `minhas-skills`, para quem trabalha sozinho num repositório público. Diga o nível ao começar. Na dúvida, suba um nível e explique por quê.
+
+| Nível | O que entra | Como vai para a `main` | Aprovação do responsável |
+| --- | --- | --- | --- |
+| 0 | Textos, guias, imagens de documentação, `STATE.md` | Commit direto | Não |
+| 1 | Cena, visual, correção, desempenho, teste novo | Branch curta e `git merge --no-ff`, com a verificação completa passando | Não |
+| 2 | Lista abaixo | PR, com revisão de outra IA e a verificação passando no GitHub | Sim, antes do merge |
+
+Sempre nível 2:
+
+- instalador e tudo que mexe no Windows de quem usa: registro, energia, atalhos, arquivos fora da pasta do protetor;
+- formato da colônia salva e das preferências: um erro pode apagar meses de história;
+- acesso à internet ou dependência externa;
+- primeira publicação de um protetor na `main` e distribuição de `.scr` pronto;
+- estas regras, `.githooks`, `.github`, `.gitleaks.toml` e `scripts/verificar.ps1`;
+- PR de outra pessoa. Leia o código antes de executar qualquer coisa dele.
+
+Na revisão do nível 2, outra ferramenta ou outro modelo, em sessão nova, lê o PR e comenta nele, sem alterar código. O autor responde a cada ponto: corrige ou recusa com motivo. Uma rodada basta; o que ficar sem acordo, o responsável decide.
+
+## Git e como desfazer
+
+- A `main` nunca é reescrita: nada de `push --force`, nem de `rebase` ou `--amend` do que já foi enviado. O GitHub e o hook `pre-push` bloqueiam. Não contorne as travas com `--no-verify`.
+- Desfazer é `git revert <commit>`. Para um merge inteiro, `git revert -m 1 <commit-do-merge>`.
+- Envie ao GitHub depois de cada commit ou merge na `main`: é a cópia de segurança e o caminho até o outro computador.
+- Se a verificação falhar no GitHub depois de um envio à `main`, corrija ou reverta antes de seguir.
+- Branch que já entrou na `main` é apagada com `git branch -d`, nunca com `-D`.
+- Mensagens no formato `tipo(escopo): resumo`, com `tipo` entre `feat`, `fix`, `docs`, `test`, `refactor`, `chore` e `sec`.
+- O repositório é público: nada de senha, chave, `.env` real, dado pessoal ou caminho pessoal de computador em arquivos, commits ou PRs.
 
 ## README em todo commit
 
@@ -28,6 +60,7 @@ O GitHub mostra o README da `main`. Se o commit ficou em outra branch, avise que
 
 ## Comandos
 
+- Verificação completa, que gera os protetores e roda os testes sem janela: `powershell -ExecutionPolicy Bypass -File scripts/verificar.ps1`
 - Gerar um protetor, dentro da pasta dele: `powershell -ExecutionPolicy Bypass -File build.ps1`
 - Gerar o simulador do Formigueiro, que testa sem abrir janela: `powershell -ExecutionPolicy Bypass -File Formigueiro/testes/build-testes.ps1`. O programa sai em `Formigueiro/testes/bin` e lista os comandos quando aberto sem argumentos.
 
