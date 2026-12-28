@@ -46,3 +46,5 @@ Cada protetor fica na própria pasta:
 - `build.ps1`: gera o `.scr`;
 - `src`: o código;
 - `assets`: as imagens de referência.
+
+As regras para agentes de código estão em [AGENTS.md](AGENTS.md).
