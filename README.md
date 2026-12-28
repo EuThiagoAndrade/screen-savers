@@ -1,26 +1,48 @@
 # screen-savers
 
-Coleção pessoal de protetores de tela (screensavers) para Windows.
+Protetores de tela que eu fiz para Windows. Cada um tem história própria e continua de onde parou na próxima vez que a tela descansa.
+
+![O ninho do Formigueiro em corte, com os túneis e os jardins de fungo](Formigueiro/imagens/ninho.jpg)
 
 ## Catálogo
 
-| Pasta | Descrição | Status |
-| --- | --- | --- |
-| [`Eu Te Dou a Lua`](./Eu%20Te%20Dou%20a%20Lua) | Protetor de tela do Thiago para a Wis — uma história em 10 noites + álbum final em uma ilhota flutuante, com datas especiais. | Pronto |
-| [`Formigueiro`](./Formigueiro) | Colônia de saúvas em 3D que cresce só enquanto o protetor está na tela: cava, cultiva fungo, envelhece e, meses depois, dá lugar a outra. | Pronto |
+| Protetor | O que aparece na tela | Como ver sem instalar | Situação |
+| --- | --- | --- | --- |
+| [Formigueiro](Formigueiro/LEIA-ME.md) | Uma colônia de saúvas em 3D. Ela cava, corta folhas, cultiva fungo, envelhece e, meses depois, dá lugar a outra. Só avança com o protetor na tela. | `Visitar.cmd` | Programa completo. Em 27/12/2026, faltavam os testes longos em tela cheia |
+| [Eu Te Dou a Lua](Eu%20Te%20Dou%20a%20Lua/LEIA-ME.md) | Um presente meu para a Wis. Numa ilhota no céu, eu prometo a Lua e passo dez noites tentando cumprir. Tem álbum no final e cenas para datas especiais. | `Assistir cena a cena.cmd` | Pronto |
+
+O nome de cada um leva ao guia completo: personalizar, resolver problemas e desinstalar.
 
 ## Como usar
 
-Os binários compilados (`*.scr`) não são versionados no Git. Para gerar o `.scr` de um screensaver que usa PowerShell, entre na pasta do projeto e rode:
+O repositório guarda o código, e o programa (`.scr`) você gera no seu computador. O compilador já vem no Windows.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1
-```
+1. Nesta página, clique em **Code > Download ZIP** e extraia tudo.
+2. Abra a pasta do protetor que você quer.
+3. Clique com o botão direito num espaço vazio da pasta, escolha **Abrir no Terminal** (no Windows 10, segure Shift ao clicar e escolha a opção do PowerShell) e rode:
 
-Consulte o `LEIA-ME.md` dentro de cada subpasta para instruções específicas de instalação, personalização e compilação.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File build.ps1
+   ```
 
-## Organização
+   No fim aparece `Pronto:` e o caminho do `.scr`.
+4. Para ver antes de instalar, abra o arquivo indicado no catálogo.
+5. Para instalar, abra `Instalar.cmd`, ajuste o tempo em **Aguardar** e clique em **OK**.
 
-- Cada screensaver fica em sua própria subpasta na raiz.
-- Versões prontas para instalação (`.scr` + `Instalar.cmd`) podem ser anexadas como **Releases** neste repositório.
-- Sugestão para mensagens de commit: `feat(nome-do-screensaver): descrição`.
+Se o Windows mostrar "O Windows protegeu o seu PC", é porque o programa não tem assinatura digital. Para continuar, clique em **Mais informações > Executar assim mesmo**.
+
+O Windows usa um protetor de cada vez. Para trocar, instale o outro ou escolha na janela de proteção de tela.
+
+## O que precisa
+
+Windows 11, ou Windows 10 de 64 bits na versão 1903 ou mais nova. O Formigueiro só foi testado no Windows 11.
+
+## Como o repositório está organizado
+
+Cada protetor fica na própria pasta:
+
+- `LEIA-ME.md`: o guia de quem usa;
+- `Instalar.cmd`: copia o programa e abre a janela do Windows;
+- `build.ps1`: gera o `.scr`;
+- `src`: o código;
+- `assets`: as imagens de referência.
