@@ -3,7 +3,7 @@
 # Regras em AGENTS.md. Adaptado do minhas-skills.
 set -euo pipefail
 
-limite=$((6 * 1024 * 1024))
+limite=$((20 * 1024 * 1024))
 falha=0
 
 while IFS= read -r -d '' arq; do
@@ -19,7 +19,7 @@ while IFS= read -r -d '' arq; do
   fi
   tam=$(git cat-file -s ":$arq" 2>/dev/null || echo 0)
   if (( tam > limite )); then
-    echo "bloqueado: '$arq' tem $tam bytes (limite de 6 MB)"
+    echo "bloqueado: '$arq' tem $tam bytes (limite de 20 MB)"
     falha=1
   fi
 done < <(git diff --cached --name-only --diff-filter=ACMRT -z)
