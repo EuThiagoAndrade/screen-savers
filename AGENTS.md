@@ -8,6 +8,11 @@ Coleção pública de protetores de tela para Windows, um por pasta. Cada pasta 
 
 O briefing do Formigueiro está em `Formigueiro/colonia-de-sauvas.md`, e o plano, em `Formigueiro/prompt-colonia-de-sauvas.md`. Leia os dois antes de mexer nele.
 
+## Começo e fim de sessão
+
+- Ao começar, leia `STATE.md`: onde estamos e qual é o próximo passo. Confira o estado real (`git status`, branch atual) antes de alterar qualquer coisa.
+- Ao terminar, atualize o `STATE.md`, em uma página no máximo.
+
 ## README em todo commit
 
 O `README.md` da raiz é, na prática, o único arquivo que um visitante lê. Antes de **todo** commit, releia-o inteiro, não só a linha do que mudou, e confira:
