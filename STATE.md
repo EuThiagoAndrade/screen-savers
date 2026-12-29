@@ -20,9 +20,25 @@ O responsável viu erros de câmera e blocos sumindo quando a formiga cavava. To
 
 Ainda falta ver isso em tela cheia, com o responsável.
 
+## Instaladores e programas de segurança, em 29/12
+
+No computador do trabalho, o programa de segurança encerrou o `rundll32` que o `Instalar.cmd` chamava e avisou a TI. Os dois instaladores deixaram de chamar esse comando: agora só copiam e abrem a pasta da cópia. É mudança de nível 2 e vai no PR do Formigueiro.
+
+- O **Instalar** do botão direito usa o mesmo comando, chamado pelo próprio Windows. No trabalho, não instalar nem repetir o comando sem a liberação da TI.
+- O programa de segurança também anotou o próprio `Formigueiro.scr`, às 13:47 e às 13:53, sempre no fechamento. O arquivo sumiu da pasta do projeto por volta das 13:54, sem registro de quem o removeu. Até a TI responder, não gerar nem abrir `.scr` no trabalho, o que inclui `scripts/verificar.ps1`: a verificação roda no GitHub.
+- Falta testar a instalação completa no computador de casa.
+
+## Teste em tela cheia, em 29/12, no trabalho
+
+Aberto com dois cliques, sem instalar: 3 minutos e depois 6. Memória média de 222 MB nas duas vezes, maior 332.
+
+- **O programa caiu às 13:47,** com o erro `c0000005`, cerca de 6 segundos depois de gravar a colônia. Parece ter sido no fechamento. Não se sabe se a causa é o programa ou a interferência do programa de segurança. Na segunda vez não houve registro de queda.
+- O responsável assistiu e tem melhorias a pedir. Ainda não disse quais.
+
 ## Próximos passos, em ordem
 
-1. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas):** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir os picos de memória antes de publicar. Em 28/12 o responsável adiou este teste, porque precisava do computador.
+0. **Em casa, antes do resto:** investigar a queda no fechamento, abrindo e fechando o protetor várias vezes, e receber do responsável a lista de melhorias.
+1. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas), em casa ou, no trabalho, só com a liberação da TI:** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir os picos de memória antes de publicar. Em 28/12 o responsável adiou este teste, porque precisava do computador.
 2. **Levar para a `main` por PR.** É nível 2 (`AGENTS.md`): revisão de outra IA, verificação passando no GitHub e aprovação do responsável. As regras novas entram na `main` nesse mesmo PR. Depois do merge, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
 3. **No computador de casa,** uma vez: `git pull` e `git config core.hooksPath .githooks`, para ligar as travas. No do trabalho, já estão ligadas.
 

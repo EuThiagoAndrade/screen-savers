@@ -27,7 +27,7 @@ O repositório guarda o código, e o programa (`.scr`) você gera no seu computa
 
    No fim aparece `Pronto:` e o caminho do `.scr`.
 4. Para ver antes de instalar, abra o arquivo indicado no catálogo.
-5. Para instalar, abra `Instalar.cmd`, ajuste o tempo em **Aguardar** e clique em **OK**.
+5. Para instalar, abra `Instalar.cmd`. Ele copia o programa e abre a pasta da cópia. Nessa pasta, clique com o botão direito no protetor, escolha **Instalar**, ajuste o tempo em **Aguardar** e clique em **OK**. Em computador de empresa, fale antes com a equipe de TI.
 
 Se o Windows mostrar "O Windows protegeu o seu PC", é porque o programa não tem assinatura digital. Para continuar, clique em **Mais informações > Executar assim mesmo**.
 
@@ -44,7 +44,7 @@ Para o Formigueiro, que é em 3D, recomendo no mínimo 8 GB de memória e placa 
 Cada protetor fica na própria pasta:
 
 - `LEIA-ME.md`: o guia de quem usa;
-- `Instalar.cmd`: copia o programa e abre a janela do Windows;
+- `Instalar.cmd`: copia o programa e abre a pasta da cópia;
 - `build.ps1`: gera o `.scr`;
 - `src`: o código;
 - `assets`: as imagens de referência.

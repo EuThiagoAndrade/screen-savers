@@ -31,14 +31,15 @@ Num teste de 2 horas em Full HD, sem abrir janela, o programa usou em média 255
 
 ## Instalar
 
-1. Dê dois cliques em `Instalar.cmd`.
-2. Na janela que o Windows abrir, ajuste o tempo em **Aguardar** e clique em **OK**.
+1. Dê dois cliques em `Instalar.cmd`. Ele copia o programa e abre a pasta da cópia.
+2. Nessa pasta, clique com o botão direito em `Formigueiro` e escolha **Instalar**. No Windows 11, pode estar em **Mostrar mais opções**.
+3. Na janela que o Windows abrir, ajuste o tempo em **Aguardar** e clique em **OK**.
 
 O instalador também põe **Visitar a colônia** no menu Iniciar.
 
 Não precisa instalar mais nada. Em outro computador, copie `Instalar.cmd`, `Visitar.cmd` e `Formigueiro.scr` juntos.
 
-Se o Windows mostrar "O Windows protegeu o seu PC", é porque o programa não tem assinatura digital: **Mais informações > Executar assim mesmo**. Em computador de empresa, a equipe de TI pode bloquear protetores de tela ou impor outro.
+Se o Windows mostrar "O Windows protegeu o seu PC", é porque o programa não tem assinatura digital: **Mais informações > Executar assim mesmo**. Em computador de empresa, fale com a equipe de TI antes de instalar: o programa de segurança pode bloquear a instalação e registrar um alerta.
 
 ## Como a colônia vive
 

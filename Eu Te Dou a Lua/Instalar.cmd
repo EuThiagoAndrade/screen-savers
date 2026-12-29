@@ -9,10 +9,17 @@ if not exist "%PASTA%" mkdir "%PASTA%"
 copy /y "%ORIGEM%" "%DESTINO%" >nul
 if errorlevel 1 goto falhou
 
-echo Pronto. O Windows vai abrir a janela do protetor de tela, com ele escolhido.
-echo Ajuste o tempo em "Aguardar" e clique em OK.
-rem O caminho vai sem aspas de proposito: o Windows espera assim, mesmo com espacos.
-start "" "%SystemRoot%\System32\rundll32.exe" desk.cpl,InstallScreenSaver %DESTINO%
+rem O instalador so copia. A escolha do protetor fica com a pessoa, pelo menu do Windows:
+rem se ele abrir a janela sozinho, programas de seguranca podem trata-lo como ataque.
+echo Pronto, o programa foi copiado. Falta escolher o protetor no Windows:
+echo.
+echo   1. Na pasta que vai abrir, clique com o botao direito em "Eu Te Dou a Lua".
+echo   2. Escolha Instalar. No Windows 11, pode estar em "Mostrar mais opcoes".
+echo   3. Ajuste o tempo em "Aguardar" e clique em OK.
+echo.
+echo Em computador de empresa, fale antes com a equipe de TI.
+start "" "%PASTA%"
+pause
 exit /b 0
 
 :falta

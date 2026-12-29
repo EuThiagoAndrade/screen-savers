@@ -10,10 +10,11 @@ Já os dois cliques em `Eu Te Dou a Lua.scr` mostram o protetor como ele vai apa
 
 ## Instalar
 
-1. Dê dois cliques em `Instalar.cmd`.
-2. Na janela que o Windows abrir, ajuste o tempo em **Aguardar** e clique em **OK**.
+1. Dê dois cliques em `Instalar.cmd`. Ele copia o programa e abre a pasta da cópia.
+2. Nessa pasta, clique com o botão direito em `Eu Te Dou a Lua` e escolha **Instalar**. No Windows 11, pode estar em **Mostrar mais opções**.
+3. Na janela que o Windows abrir, ajuste o tempo em **Aguardar** e clique em **OK**.
 
-Se preferir, clique com o botão direito em `Eu Te Dou a Lua.scr` e escolha **Instalar**. Nesse caso, não mova nem apague a pasta depois.
+Em computador de empresa, fale com a equipe de TI antes de instalar: o programa de segurança pode bloquear a instalação e registrar um alerta.
 
 Funciona no Windows 10 (versão 1903 ou mais nova) e no Windows 11, sem instalar mais nada. Em outro computador, copie `Instalar.cmd` e `Eu Te Dou a Lua.scr` juntos. Se o Windows mostrar "O Windows protegeu o seu PC", é porque o programa não tem assinatura digital: **Mais informações > Executar assim mesmo**.
 
