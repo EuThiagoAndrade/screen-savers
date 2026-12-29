@@ -67,4 +67,5 @@ No trabalho: i7-12700, 16 GB de memória, só 2,7 GB livres antes do teste. Ness
 - Medições a cada 10 minutos escondem os picos.
 - No teste de 28/12, os picos continuam depois do `fa32ff8`. O registro mostra quatro momentos acima da meta. Em três (375, 715 e 6825 s), o .NET ocupava de 152 a 258 MB, contra cerca de 30 a 40 MB logo antes; no outro (5390 s), só 75 MB. Todos passaram em segundos. A causa ainda não foi investigada.
 - Em 29/12, no trabalho, 8 minutos com a versão corrigida: média de 305 MB, maior 426, 4 s acima da meta. A terra guardada na memória custa cerca de 9 MB, medidos contra a versão anterior nas mesmas condições.
+- Também em 29/12, no trabalho, 60 minutos sem janela e com o computador travado (Win+L): média de 326 MB, maior 449, 14 s acima da meta, sem crescer ao longo da hora. De 107909 quadros, só 1 passou de 33 ms (51 ms). Não substitui o teste em tela cheia.
 - Os números dependem da placa de vídeo. Os dois primeiros itens são de uma RTX 3060.
