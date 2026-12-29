@@ -55,8 +55,10 @@ namespace Formigueiro
             if (t.segue == Tomada.ARainha) { Rainha r = c.rainha; if ((r.lugar == 0) != t.a.corte) return null; if (r.lugar == 0) return new V3(Terreno.MmX(r.x), Terreno.MmY(r.y), -3); float x = Terreno.MmX(r.x), z = Terreno.MmZ(r.y); return new V3(x, altura(x, z) + r.altura, z); }
             if (t.segue == Tomada.AAranha) { Aranha a = c.aranha; if (!a.ativa) return null; float x = Terreno.MmX(a.x), z = Terreno.MmZ(a.z); return new V3(x, altura(x, z), z); }
             if (t.segue < -999) { foreach (Alado a in c.alados) if (-1000 - a.semente == t.segue) { if ((a.lugar == 0) != t.a.corte) return null; float x = Terreno.MmX(a.x), z = Terreno.MmZ(a.y); return a.lugar == 0 ? new V3(x, Terreno.MmY(a.y), -3) : new V3(x, altura(x, z) + a.altura, z); } return null; }
-            foreach (Obreira o in c.eco.gente) if (o.id == t.segue) { if ((o.lugar == 0) != t.a.corte || o.tarefa == (byte)Tarefa.Fora) return null; return Lugar(o); } return null;
+            foreach (Obreira o in c.eco.gente) if (o.id == t.segue) { if ((o.lugar == 0) != t.a.corte || o.tarefa == (byte)Tarefa.Fora || NaBoca(o)) return null; return Lugar(o); } return null;
         }
+        /// <summary>Quem já desce pelo buraco da entrada: a câmera de fora não vai atrás, senão filma o escuro de dentro.</summary>
+        bool NaBoca(Obreira o) { if (o.lugar != 1) return false; float x = Terreno.MmX(o.x) - Terreno.MmX(c.mundo.entrada + .5f), z = Terreno.MmZ(o.y) + 6; return x * x + z * z < 100; }
         /// <summary>Quantas formigas aparecem em um enquadramento.</summary>
         public int Contar(Plano q)
         {
@@ -82,7 +84,7 @@ namespace Formigueiro
         void Peso(List<KeyValuePair<Assunto, double>> l, Assunto a, double p) { int i = passados.LastIndexOf(a); if (i >= 0) { int ha = passados.Count - i; if (ha <= 2) return; if (ha <= 4) p *= .35; } if (p > 0) l.Add(new KeyValuePair<Assunto, double>(a, p)); }
         Tomada Escolher()
         {
-            if (c.abertura >= 0) return Fundar(); if (enquadre == Enquadre.AbertoFixo) return Geral(); if (c.encerrada || c.vitrine) return Vazio(); Classe quer = Proxima(); for (int volta = 0; volta < 3; volta++)
+            if (c.abertura >= 0) return Fundar(atual == null ? c.passoAbertura : Math.Max(c.passoAbertura, atual.passoFim)); if (enquadre == Enquadre.AbertoFixo) return Geral(); if (c.encerrada || c.vitrine) return Vazio(); Classe quer = Proxima(); for (int volta = 0; volta < 3; volta++)
             {
                 Classe k = volta == 0 ? quer : quer == Classe.Aberto ? (volta == 1 ? Classe.Medio : Classe.Macro) : volta == 1 ? (quer == Classe.Medio ? Classe.Macro : Classe.Medio) : Classe.Aberto; if (k == Classe.Aberto) { Tomada g = Longe(); if (g != null) return g; continue; }
                 List<KeyValuePair<Assunto, double>> l = new List<KeyValuePair<Assunto, double>>(); TipoEvento ev = c.eco.evento; bool medio = k == Classe.Medio; double fora = c.chuva > .3f ? .6 : 1;
@@ -108,13 +110,14 @@ namespace Formigueiro
             Camara k = c.mundo.camaras[s.N(Math.Max(1, c.eco.jardins))]; Tomada t = Medio(Assunto.Jardim, Corte(4.4f, k.cx, k.cy), 1.2f); t.leva = 30; return t;
         }
         // ---- cenas da fundação: seguem o roteiro da rainha, passo a passo
-        Tomada Fundar()
+        /// <summary>p: o passo em que a tomada vai começar. Quem escolhe com antecedência precisa olhar para lá, senão a mesma tomada se repete.</summary>
+        Tomada Fundar(int p)
         {
-            if (enquadre == Enquadre.AbertoFixo) return Geral(); int p = c.passoAbertura; float xe = c.mundo.entrada + .5f; Camara k = c.mundo.camaras[0]; Tomada t = new Tomada { assunto = Assunto.Fundacao, segue = Tomada.ARainha, fase = s.F() * 9, muda = 1.5 }; int fim;
-            if (p < 55) { t = Geral(); t.assunto = Assunto.Fundacao; fim = 60; } else if (p < 325) { fim = 335; t.classe = Classe.Medio; t.a = Chao(5.2f, c.rainha.x, c.rainha.y); t.b = Chao(9.5f, c.rainha.x, c.rainha.y); t.muda = Math.Max(0, (185 - p) / 10.0); t.leva = 7; } else if (p < 435) { fim = 445; t.classe = Classe.Medio; t.a = Chao(8, c.rainha.x, c.rainha.y); t.b = Chao(6, c.rainha.x, c.rainha.y); }
+            if (enquadre == Enquadre.AbertoFixo || p >= Colonia.FimAbertura) return Geral(); float xe = c.mundo.entrada + .5f; Camara k = c.mundo.camaras[0]; Tomada t = new Tomada { assunto = Assunto.Fundacao, segue = Tomada.ARainha, fase = s.F() * 9, muda = 1.5 }; int fim;
+            if (p < 55) { t = Geral(); t.assunto = Assunto.Fundacao; fim = 60; } else if (p < 325) { fim = 335; t.classe = Classe.Medio; t.a = Chao(5.2f, c.rainha.x, c.rainha.y); t.b = Chao(9.5f, c.rainha.x, c.rainha.y); t.muda = Math.Max(0, (185 - p) / 10.0); t.leva = 7; } else if (p < 430) { fim = 432; t.classe = Classe.Medio; t.a = Chao(8, c.rainha.x, c.rainha.y); t.b = Chao(6, c.rainha.x, c.rainha.y); }
             else if (p < 740) { fim = 760; t.classe = Classe.Medio; t.a = Corte(3.6f, xe, 70); t.b = Corte(5.2f, xe, 75); t.leva = 14; } else if (p < 1150) { fim = 1165; t.classe = Classe.Medio; t.a = Corte(7, c.rainha.x, c.rainha.y); t.b = Corte(9, c.rainha.x, c.rainha.y); t.muda = 6; } else if (p < 1340) { fim = 1355; t.classe = Classe.Medio; t.segue = 0; t.a = Corte(6, k.cx, k.cy - 2); t.b = Corte(7, k.cx, k.cy); t.leva = 12; }
             else if (p < 1690) { fim = 1705; t.classe = Classe.Macro; t.a = Corte(10, c.rainha.x, c.rainha.y); t.b = Corte(12.5f, c.rainha.x, c.rainha.y); t.muda = 8; t.leva = 14; } else { fim = Colonia.FimAbertura; t.classe = Classe.Medio; t.segue = 0; t.a = Corte(6.5f, k.cx, k.cy); t.b = Corte(5, k.cx, k.cy - 4); t.leva = 12; }
-            t.passoFim = fim; t.dur = Math.Max(4, (fim - p) / 10.0); if (reduzir) { t.segue = 0; t.a = t.b = p < 435 ? Chao(4, xe + 10, 8) : p < 1165 ? Corte(4, xe, 74) : t.b; } return t;
+            t.passoFim = fim; t.dur = Math.Max(4, (fim - p) / 10.0); if (reduzir) { t.segue = 0; t.a = t.b = p < 430 ? Chao(4, xe + 10, 8) : p < 1165 ? Corte(4, xe, 74) : t.b; } return t;
         }
 
         Tomada Medio(Assunto a, Plano p, float aproxima) { Tomada t = new Tomada { assunto = a, classe = Classe.Medio, dur = Dur(Classe.Medio), fase = s.F() * 9 }; if (EmPe) p = Reenquadrar(p, p.zoom * .78f); p.giro += s.Entre(-.05f, .07f); t.a = p; t.b = reduzir ? p : Reenquadrar(p, p.zoom * aproxima); t.muda = t.dur * s.Entre(.25f, .45f); t.leva = s.Entre(7, 10); if (!reduzir && s.Chance(.35)) { Plano x = t.a; t.a = t.b; t.b = x; } return t; }
@@ -132,7 +135,7 @@ namespace Formigueiro
                 case Assunto.Trilha:
                     { Plano b = new Plano(); int mn = medio ? 2 : 0; for (int v = 0; v < 10; v++) { float x = xe + (s.Chance(.7) ? -1 : 1) * s.Entre(16, 150); if (x < 26 || x > Mundo.L - 26) continue; Plano q = Chao(medio ? s.Entre(3.8f, 6) : s.Entre(9.5f, 14), x, c.Leito(x)); int n = Contar(q); if (n > mn) { mn = n; b = q; } } if (b.zoom == 0) return null; return medio ? Medio(a, b, 1.3f) : Perto(a, b, 1.15f, 0); }
                 case Assunto.Entrada: { float x = xe + s.Entre(-10, 10); Plano q = Chao(s.Entre(3.8f, 5.6f), x, 9); return Contar(q) < 2 ? null : Medio(a, q, 1.25f); }
-                case Assunto.Soldado: { Obreira o = Uma(x => x.casta == Casta.Soldado && x.lugar == 1 && Math.Abs(x.x - xe) < 40); if (o == null) o = Uma(x => x.casta == Casta.Soldado && x.lugar == 0 && x.y < Mundo.Sup + 60); if (o == null) return null; return Perto(a, o.lugar == 1 ? Chao(s.Entre(12, 16), o.x, o.y) : Corte(s.Entre(9, 12), o.x, o.y), 1.2f, o.id); }
+                case Assunto.Soldado: { Obreira o = Uma(x => x.casta == Casta.Soldado && x.lugar == 1 && Math.Abs(x.x - xe) < 40 && !NaBoca(x)); if (o == null) o = Uma(x => x.casta == Casta.Soldado && x.lugar == 0 && x.y < Mundo.Sup + 60); if (o == null) return null; return Perto(a, o.lugar == 1 ? Chao(s.Entre(12, 16), o.x, o.y) : Corte(s.Entre(9, 12), o.x, o.y), 1.2f, o.id); }
                 case Assunto.Planta:
                     { Fonte f = c.fontes[0]; if (medio) { Plano q = Chao(s.Entre(3.2f, 3.9f), f.x, f.z); q.alvo.y += 34; Obreira u = Uma(x => x.lugar == 1 && x.extra == 0 && x.tarefa >= (byte)Tarefa.Escalar && x.tarefa <= (byte)Tarefa.Descer); if (u == null) return null; Tomada t = Medio(a, q, 1); if (!reduzir) { t.b = t.a; t.b.alvo.y -= 26; } return t; } Obreira o = Uma(x => x.lugar == 1 && x.extra == 0 && x.tarefa == (byte)Tarefa.Cortar && x.espera > 60); if (o == null) return null; V3 l = Lugar(o); Plano p = Enquadrar(false, s.Entre(10, 14), l.x, l.y - 4, l.z); return Perto(a, p, 1.15f, o.id); }
                 case Assunto.Carregadeira: case Assunto.Moscas: { Obreira o = Uma(x => x.lugar == 1 && x.carga == (byte)Carga.Folha && x.tarefa == (byte)Tarefa.Voltar && x.casta != Casta.Nanitica && x.casta != Casta.Jardineira && Math.Abs(x.x - xe) > 90 && x.x > 30 && x.x < Mundo.L - 30) ?? Uma(x => x.lugar == 1 && x.carga == (byte)Carga.Folha && x.tarefa == (byte)Tarefa.Voltar && Math.Abs(x.x - xe) > 34 && x.x > 30 && x.x < Mundo.L - 30); if (o == null) return null; return Perto(a, Chao(s.Entre(11, 17), o.x, o.y), 1.2f, o.id); }
@@ -170,12 +173,12 @@ namespace Formigueiro
         /// <summary>Avança a câmera. corta fica verdadeiro no quadro em que a cena muda: quem desenha guarda o quadro anterior para a fusão.</summary>
         public Plano Quadro(float dt, float proporcao, out bool corta)
         {
-            corta = false; asp = proporcao; total += dt; quadros++; if (antigo > 0) antigo = Math.Max(0, antigo - dt / (reduzir ? 3.2f : 1.7f)); if (atual == null) { atual = c.abertura >= 0 ? Fundar() : Geral(); tempo = 0; Avisar(atual); Preparo(); }
+            corta = false; asp = proporcao; total += dt; quadros++; if (antigo > 0) antigo = Math.Max(0, antigo - dt / (reduzir ? 3.2f : 1.7f)); if (atual == null) { atual = c.abertura >= 0 ? Fundar(c.passoAbertura) : Geral(); tempo = 0; Avisar(atual); Preparo(); }
             if (viajando) { viagem += dt; Acompanhar(prox, dt); Plano fim = Seguir(prox, Em(prox, 0)); float u = Suave(viagem / durViagem); ultimo = Mistura(de, fim, u); Gastar(u < .5f ? atual.classe : prox.classe, dt); if (viagem >= durViagem) { viajando = false; atual = prox; prox = null; tempo = 0; perdeu = vazio = 0; Avisar(atual); } return ultimo; }
             tempo += dt; Gastar(atual.classe, dt); Acompanhar(atual, dt); Vigiar(dt); if (atual.segue != 0 && quadros % 20 == 0 && vel.Tam > .5f) { Plano f = ultimo; f.alvo = f.alvo + vel * 5; preparar(f, false); }
             if (atual.passoFim > 0 && c.passoAbertura >= atual.passoFim) atual.dur = Math.Min(atual.dur, tempo); else if (atual.passoFim > 0 && c.abertura >= 0 && tempo > atual.dur - .1) atual.dur = tempo + .1;
             if (prox == null && tempo > atual.dur - 9) { prox = Escolher(); pronto = false; } if (prox != null && quadros % 5 == 0) Preparo();
-            if (prox != null && tempo >= atual.dur && (pronto || tempo > atual.dur + 14))
+            if (prox != null && tempo >= atual.dur && (pronto || tempo > atual.dur + (prox.assunto == Assunto.Fundacao ? 3 : 14)))
             {
                 if (prox.segue != 0 && !Alvo(prox).HasValue) { prox = Escolher(); pronto = false; } else
                 {
@@ -189,8 +192,8 @@ namespace Formigueiro
         void Gastar(Classe k, float dt) { gasto[(int)k] += dt; if (k == Classe.Aberto && ultimo.zoom < 1.2f) semPlaca = 0; else semPlaca += dt; }
         void Preparo()
         {
-            if (prox == null) return; if (prox.segue != 0) { V3? v = Alvo(prox); if (!v.HasValue) { if (tempo < atual.dur) { prox = null; } return; } float dy = prox.a.corte ? 0 : Acima(prox.a.zoom); Plano x = prox.a; x.alvo = v.Value + new V3(0, dy, 0); pronto = preparar(x, false); return; }
-            Plano d = Em(prox, 0); pronto = preparar(d, false); if (PodeViajar(ultimo, d)) for (int i = 1; i < 4; i++) pronto &= preparar(Mistura(ultimo, d, i / 4f), false);
+            if (prox == null) return; if (prox.segue != 0) { V3? v = Alvo(prox); if (!v.HasValue) { if (prox.assunto == Assunto.Fundacao) pronto = preparar(Em(prox, 0), true); else if (tempo < atual.dur) { prox = null; } return; } float dy = prox.a.corte ? 0 : Acima(prox.a.zoom); Plano x = prox.a; x.alvo = v.Value + new V3(0, dy, 0); pronto = preparar(x, prox.assunto == Assunto.Fundacao); return; }
+            Plano d = Em(prox, 0); pronto = preparar(d, prox.assunto == Assunto.Fundacao); if (PodeViajar(ultimo, d)) for (int i = 1; i < 4; i++) pronto &= preparar(Mistura(ultimo, d, i / 4f), false);
         }
         /// <summary>Quantos segundos a câmera precisa para ir de um plano ao outro sem correr mais que uns 420 pontos por segundo.</summary>
         static double Viagem(Plano a, Plano b) { double pico = 0; Plano x = a; const int N = 24; for (int i = 1; i <= N; i++) { Plano y = Mistura(a, b, Suave(i / (double)N)); pico = Math.Max(pico, ((y.alvo - x.alvo).Tam * y.zoom * 2 + Math.Abs(y.zoom / x.zoom - 1) * 540) * N); x = y; } return Math.Max(6, pico / 420); }

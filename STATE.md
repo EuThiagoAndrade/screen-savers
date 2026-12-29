@@ -1,12 +1,24 @@
 # Onde estamos
 
-Atualizado em 28/12/2026, à tarde.
+Atualizado em 29/12/2026.
 
 ## Situação
 
 - **Eu Te Dou a Lua:** pronto.
 - **Formigueiro:** programa completo, na branch `formigueiro`. Falta terminar os testes abaixo. A `main` ainda não tem o Formigueiro.
 - **Governança:** níveis de risco, travas e verificação automática prontos na branch `formigueiro` desde 28/12. No GitHub, a `main` só bloqueia exclusão e reescrita do histórico, para todos. PR, aprovação e análise deixaram de ser obrigatórios, por decisão do responsável.
+
+## Revisão das cenas, em 29/12
+
+O responsável viu erros de câmera e blocos sumindo quando a formiga cavava. Todas as cenas foram gravadas e conferidas, e o que estava errado foi corrigido:
+
+- a terra não some mais enquanto o túnel é cavado, e os pedaços trocam todos juntos. Uma versão simples do ninho inteiro fica na memória: em computador lento, a terra pode perder detalhe por um instante, mas não fica com buraco;
+- a câmera não repete a mesma tomada na fundação, nem fica no chão vazio depois que a rainha desce;
+- rainha, alados e operárias não atravessam mais a parede dos túneis;
+- capim e folhas não tapam a lente de perto, e o contorno picotado contra o céu acabou;
+- a plaquinha ficou maior, com letra escura sobre cal.
+
+Ainda falta ver isso em tela cheia, com o responsável.
 
 ## Próximos passos, em ordem
 
@@ -54,4 +66,5 @@ No trabalho: i7-12700, 16 GB de memória, só 2,7 GB livres antes do teste. Ness
 - Os picos, de até 830 MB, vinham de lixo do .NET ao esculpir o terreno na troca de cena. O commit `fa32ff8` reduziu os picos, mas não acabou com eles.
 - Medições a cada 10 minutos escondem os picos.
 - No teste de 28/12, os picos continuam depois do `fa32ff8`. O registro mostra quatro momentos acima da meta. Em três (375, 715 e 6825 s), o .NET ocupava de 152 a 258 MB, contra cerca de 30 a 40 MB logo antes; no outro (5390 s), só 75 MB. Todos passaram em segundos. A causa ainda não foi investigada.
+- Em 29/12, no trabalho, 8 minutos com a versão corrigida: média de 305 MB, maior 426, 4 s acima da meta. A terra guardada na memória custa cerca de 9 MB, medidos contra a versão anterior nas mesmas condições.
 - Os números dependem da placa de vídeo. Os dois primeiros itens são de uma RTX 3060.

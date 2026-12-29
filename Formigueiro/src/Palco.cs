@@ -38,7 +38,7 @@ namespace Formigueiro
             float topo = o.NoPlano(0, 1, 0).y, base1 = o.NoPlano(0, -1, 0).y; o.zona = !q.corte ? 1 : topo < -14 ? 0 : 2; if (q.corte && o.zona == 2) { o.temCentroFora = true; o.centroFora = new V3(o.alvo.x, 6, -30); } if (!q.corte) { o.areaFora = Math.Min(260, larga * 1.7f + 26); o.vinheta = R.L(.62f, .34f, R.S(-.05f, .25f, ceuAlt)); o.contraste = .20f; } return o;
         }
         /// <summary>Encomenda o terreno que o plano mostra. Verdadeiro quando está tudo pronto.</summary>
-        public bool Preparar(Plano q, bool urgente) { Olhar o = Mirar(q); float px = Pontos(q); bool ok = true; if (q.corte) { ok &= corte.Pedir(o, Corte.Nivel(px, economico), urgente); ok &= Jardinar(o, Math.Min(3, Corte.Nivel(px, economico)), urgente); if (o.zona == 2) ok &= piso.Pedir(o, true, 0, urgente); } else ok &= piso.Pedir(o, false, Piso.Nivel(px, economico), urgente); return ok; }
+        public bool Preparar(Plano q, bool urgente) { corte.Reservar(agora); Olhar o = Mirar(q); float px = Pontos(q); bool ok = true; if (q.corte) { ok &= corte.Pedir(o, Corte.Nivel(px, economico), urgente); ok &= Jardinar(o, Math.Min(3, Corte.Nivel(px, economico)), urgente); if (o.zona == 2) ok &= piso.Pedir(o, true, 0, urgente); } else ok &= piso.Pedir(o, false, Piso.Nivel(px, economico), urgente); return ok; }
 
         /// <summary>Mantém terra e jardins dentro de um teto de memória, por mais que a câmera passeie.</summary>
         void Enxugar()
@@ -52,9 +52,9 @@ namespace Formigueiro
         /// <summary>fracao: quanto do próximo passo da simulação já passou, de 0 a 1.</summary>
         public Olhar Montar(Plano q, Ceu ceu, float dt, float fracao)
         {
-            relogio += dt; agora += dt; ceuAlt = (float)ceu.solAlt; tomado = c.Tomado; Olhar o = Mirar(q); float px = Pontos(q); Luz.Acender(o, ceu, c.chuva, c.molhado, c.seca, c.agua, 0); Luz.Astros(o, ceu, .92f); Marca(0);
+            relogio += dt; agora += dt; corte.Reservar(agora); ceuAlt = (float)ceu.solAlt; tomado = c.Tomado; Olhar o = Mirar(q); float px = Pontos(q); Luz.Acender(o, ceu, c.chuva, c.molhado, c.seca, c.agua, 0); Luz.Astros(o, ceu, .92f); Marca(0);
             if (q.corte) { int n = Corte.Nivel(px, economico); corte.Atualizar(c.mundo, agora, o, n, delegate(Terreno t) { piso.Trocar(t); TrocarInterior(); }); corte.Pedir(o, n, true); Jardinar(o, Math.Min(3, n), true); Marca(1); DesenharJardins(o, Math.Min(3, n)); Marca(2); DesenharFace(o); DesenharAgua(o); Marca(3); corte.Desenhar(o, n, p.h); Marca(4); if (o.zona == 2) { piso.Pedir(o, true, 0, true); piso.Desenhar(o, true, 0, p.h); } }
-            else { int n = Piso.Nivel(px, economico); corte.Atualizar(c.mundo, agora, null, 3, delegate(Terreno t) { piso.Trocar(t); TrocarInterior(); }); piso.Pedir(o, false, n, true); piso.Desenhar(o, false, n, p.h); }
+            else { int n = Piso.Nivel(px, economico); corte.Atualizar(c.mundo, agora, null, 3, delegate(Terreno t) { piso.Trocar(t); TrocarInterior(); }); piso.Pedir(o, false, n, true); float pe = px * (economico ? .6f : 1); if (pe > 8 && pe < 17) piso.Pedir(o, false, 1 - n, false); piso.Desenhar(o, false, n, p.h); }
             if (p.vez % 240 == 0) Enxugar(); if (p.vez % 60 == 0) Varrer();
             Marca(5); planta.tempo = relogio; Passear(o, q.corte); Marca(6); DesenharBichos(o, fracao, dt); Marca(7); DesenharMortas(o); Marca(8); if (o.zona != 0) { DesenharQuintal(o, ceu, q.corte); DesenharLobo(o, fracao, dt); if (c.eco.evento == TipoEvento.Forideos) { if (moscas == null) moscas = new Moscas(p, asaT); moscas.Voar(dt, ativos, fracao); moscas.Desenhar(o); } }
             Marca(9); return o;

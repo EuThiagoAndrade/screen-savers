@@ -106,7 +106,7 @@ Galerias têm de 4 a 6 células de largura, o poço de 7 a 10 e cada câmara de 
 
 ### Plaquinha de madeira
 
-Fincada na superfície, à direita, como em jardim botânico. Aparece nos planos abertos. Madeira envelhecida, recebe a mesma luz da cena. Texto gravado, letra simples, legível a cerca de 2 metros.
+Fincada na superfície, à direita, como em jardim botânico. Aparece nos planos abertos. Tábuas envelhecidas com uma demão de cal, gasta nas bordas, e letras escuras pintadas por cima. Recebe a mesma luz da cena. Letra simples, legível a cerca de 2 metros. Texto só gravado na madeira não se lia bem: foi trocado em 29/12/2026, a pedido do Thiago.
 
 ```
 Saúva-limão

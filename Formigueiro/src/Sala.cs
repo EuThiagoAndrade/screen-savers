@@ -61,7 +61,7 @@ namespace Formigueiro
         public void Espelhar(IntPtr janela, int w, int h) { espelhos.Add(g.Outra(janela, w, h)); }
         static int Lado(int v, int grau) { return Math.Max(8, (int)(v * (grau >= 4 ? .334 : grau == 3 ? .5 : grau == 2 ? .72 : 1)) / 2 * 2); }
         public static long sorte = Environment.TickCount;
-        Diretor Dirigir(Palco q, Colonia d) { return new Diretor(d, delegate(float x, float z) { return q.piso.Chao.Altura(x, z); }, q.Preparar, q.NoPe, pref, reduzir, sorte += 7919); }
+        Diretor Dirigir(Palco q, Colonia d) { return new Diretor(d, delegate(float x, float z) { return q.piso.Chao.t.Altura(x, z); }, q.Preparar, q.NoPe, pref, reduzir, sorte += 7919); }
         public float Asp { get { return w / (float)h; } }
         public void Redimensionar(int nw, int nh) { if (nw < 8 || nh < 8 || nw == w && nh == h) return; w = nw; h = nh; p.Redimensionar(Lado(w, grau), Lado(h, grau)); }
         void Astros() { Lugar l = pref.Lugar; ceu = Relogio.HasValue ? Ceu.Em(Relogio.Value, l.lat, l.lon) : Ceu.Em(DateTime.UtcNow, l.lat, l.lon); ceuEm = tempo; }
@@ -77,7 +77,7 @@ namespace Formigueiro
         public void Quadro(float dt, float fracao)
         {
             tempo += dt; if (tempo - ceuEm > 2) Astros(); if (passado != null) { passado.Avancar(dt); letra.Trocar(passado.Legenda()); } bool corta = false; Plano q = livre.HasValue ? livre.Value : passado != null ? Diretor.Largo(Asp, 0) : dir.Quadro(dt, Asp, out corta); if (corta) p.GuardarAnterior(); ultimo = q;
-            Olhar o = pal.Montar(q, ceu, dt, fracao); of.Entregar(3); p.Quadro(o); Luzes(dt); letra.Quadro(dt, p); Emendar(); Mostrar(p, naTela); foreach (Gpu.Vidro v in espelhos) p.Repetir(v); if (naTela) g.Apresentar(0);
+            of.Entregar(3); Olhar o = pal.Montar(q, ceu, dt, fracao); p.Quadro(o); Luzes(dt); letra.Quadro(dt, p); Emendar(); Mostrar(p, naTela); foreach (Gpu.Vidro v in espelhos) p.Repetir(v); if (naTela) g.Apresentar(0);
         }
         void Mostrar(Pintor p, bool tela) { float tw = p.wTexto / (float)p.w, th = p.hTexto / (float)p.h, x = .5f - tw / 2, y = legendaEmbaixo ? .93f - th : .05f; if (Asp > 1) x = .045f; p.Mostrar(tela, (float)(tempo % 1000), livre.HasValue || passado != null ? fusao : Math.Max(fusao, dir.antigo), brilho, letra.Alfa, R.S(0, 1, entrada) * preto, x, y); }
         /// <summary>Repete a última imagem, sem montar outra: para quando só a janela mudou.</summary>

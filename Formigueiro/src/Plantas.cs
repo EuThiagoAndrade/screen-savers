@@ -48,7 +48,13 @@ namespace Formigueiro
         /// <summary>Balanço leve, o mesmo para a folha e para quem anda nela.</summary>
         Pose Agora(int i, float tempo, float vento) { double a = .030 * vento * Math.Sin(tempo * 1.1 + i * 1.9) + .018 * vento * Math.Sin(tempo * 2.7 + i * 3.1); Pose f = folha[i]; f = f * Pose.GiraZ(a); f.O = f.O + pe; return f; }
         public float tempo, vento = 1;
-        public void Desenhar(float[] nivel) { caule.Por(Pose.Em(pe), new V3(1, 1, 1), 1); for (int i = 0; i < 14; i++) { int q = (int)Math.Round(R.Cl(nivel[i], .05f, 1) * 20); if (q != feito[i]) { p.Tirar(malha[i]); malha[i] = p.Novo(forma[i].Fazer(q / 20f)); feito[i] = q; } float v = .85f + .3f * R.Acaso(i, 3, 5); malha[i].Por(Agora(i, tempo, vento), new V3(1.05 * v, v, .95 * v), i * .37f); } }
+        /// <summary>Nos planos bem fechados, rentes ao chão, a folha quase encostada na lente viraria uma laje escura: ela se encolhe. 1 é a folha inteira.</summary>
+        static float Livre(Olhar o, V3 q, float raio)
+        {
+            float perto = o.zona == 1 ? R.S(4.5f, 6.5f, o.zoom) * R.S(34, 22, o.alvo.y) : 0; if (perto <= 0) return 1; V3 d = o.alvo - o.olho; float t = d.Tam, s = V3.Ponto(q - o.olho, d * (1 / t)) - raio * .5f; return 1 - perto * (1 - R.S(.45f, .70f, s / t));
+        }
+        public bool Encolhida(Olhar o, int k) { k %= 14; return Livre(o, Agora(k, tempo, vento).P(new V3(.5, 0, 0)), tam[k]) < .97f; }
+        public void Desenhar(float[] nivel, Olhar o) { caule.Por(Pose.Em(pe), new V3(1, 1, 1), 1); for (int i = 0; i < 14; i++) { int q = (int)Math.Round(R.Cl(nivel[i], .05f, 1) * 20); if (q != feito[i]) { p.Tirar(malha[i]); malha[i] = p.Novo(forma[i].Fazer(q / 20f)); feito[i] = q; } float v = .85f + .3f * R.Acaso(i, 3, 5); Pose f = Agora(i, tempo, vento); float livre = Livre(o, f.P(new V3(.5, 0, 0)), tam[i]); if (livre < .04f) continue; if (livre < 1) f = f.Escala(livre); malha[i].Por(f, new V3(1.05 * v, v, .95 * v), i * .37f); } }
         public void Soltar() { p.Tirar(caule); for (int i = 0; i < 14; i++) p.Tirar(malha[i]); }
         /// <summary>O lugar da operária na subida, no corte ou na descida.</summary>
         public void Subida(int k, Tarefa a, float u, int semente, float nivel, out V3 onde, out V3 n, out V3 olha, out float estreito)
