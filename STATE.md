@@ -1,6 +1,6 @@
 # Onde estamos
 
-Atualizado em 29/12/2026.
+Atualizado em 01/01/2027.
 
 ## Situação
 
@@ -33,14 +33,16 @@ No computador do trabalho, o programa de segurança encerrou o `rundll32` que o 
 Aberto com dois cliques, sem instalar: 3 minutos e depois 6. Memória média de 222 MB nas duas vezes, maior 332.
 
 - **O programa caiu às 13:47,** com o erro `c0000005`, cerca de 6 segundos depois de gravar a colônia. Parece ter sido no fechamento. Não se sabe se a causa é o programa ou a interferência do programa de segurança. Na segunda vez não houve registro de queda.
+- **Em 01/01, em casa, a queda não se repetiu:** 33 fechamentos com a versão antiga, um deles depois de 200 segundos, com a janela fora da área visível e sem foco. A causa continua sem prova.
+- **O fechamento foi corrigido no mesmo dia.** O programa saía sem encerrar as tarefas de fundo nem liberar a placa de vídeo. Agora grava a colônia, libera tudo e só então sai. Passou em 17 fechamentos, um deles depois de 200 segundos e 8 com a imagem repetida em duas janelas. Só um teste no trabalho, com a liberação da TI, dirá se resolve a queda de lá.
 - O responsável assistiu e tem melhorias a pedir. Ainda não disse quais.
 
 ## Próximos passos, em ordem
 
-0. **Em casa, antes do resto:** investigar a queda no fechamento, abrindo e fechando o protetor várias vezes, e receber do responsável a lista de melhorias.
+0. **Antes do resto:** receber do responsável a lista de melhorias.
 1. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas), em casa ou, no trabalho, só com a liberação da TI:** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir os picos de memória antes de publicar. Em 28/12 o responsável adiou este teste, porque precisava do computador.
 2. **Levar para a `main` por PR.** É nível 2 (`AGENTS.md`): revisão de outra IA, verificação passando no GitHub e aprovação do responsável. As regras novas entram na `main` nesse mesmo PR. Depois do merge, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
-3. **No computador de casa,** uma vez: `git pull` e `git config core.hooksPath .githooks`, para ligar as travas. No do trabalho, já estão ligadas.
+3. **No computador do trabalho:** `git pull` antes de continuar. As travas do Git já estão ligadas nos dois.
 
 ## Melhoria futura
 

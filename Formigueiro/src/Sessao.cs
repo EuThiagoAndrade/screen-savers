@@ -70,8 +70,9 @@ namespace Formigueiro
         }
         void Visto()
         {
-            fim = Fim.Visto; if (m.c.retrospectiva) return; m.c.retrospectiva = true; m.GravarDepois(); if (!m.escreve) return; Colonia copia = Cofre.Desempacotar(Cofre.Empacotar(m.c)); string arq = Album(copia.numero); Thread t = new Thread(delegate() { try { Sala.Retrato(copia, arq); } catch (Exception e) { Cofre.Anotar(e); } }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }; t.Start();
+            fim = Fim.Visto; if (m.c.retrospectiva) return; m.c.retrospectiva = true; m.GravarDepois(); if (!m.escreve) return; Colonia copia = Cofre.Desempacotar(Cofre.Empacotar(m.c)); string arq = Album(copia.numero); retrato = new Thread(delegate() { try { Sala.Retrato(copia, arq); } catch (Exception e) { Cofre.Anotar(e); } }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }; retrato.Start();
         }
+        Thread retrato;   // a imagem final usa a placa de vídeo por conta própria: quem fecha espera por ela
         /// <summary>A imagem final de cada colônia, para o Livro.</summary>
         public static string Album(int numero) { return Cofre.Arq("colonia-" + numero + ".jpg"); }
 
@@ -85,6 +86,6 @@ namespace Formigueiro
         }
         public double ultimaMedia, ultimaCpu;
         double Processo(double seg) { double t = Process.GetCurrentProcess().TotalProcessorTime.TotalSeconds, d = t - cpuAntes; bool primeira = cpuAntes == 0; cpuAntes = t; return primeira ? 0 : d / seg / Environment.ProcessorCount; }
-        public void Dispose() { if (sala != null) sala.Dispose(); sala = null; }
+        public void Dispose() { try { if (sala != null) sala.Dispose(); } finally { sala = null; if (retrato != null) retrato.Join(10000); } }
     }
 }

@@ -97,8 +97,10 @@ namespace Formigueiro
                 if (!fechando) { bool menos = pref.movimento == Mov.Sim || pref.movimento == Mov.Windows && Win.MenosMovimento; s = new Sessao(pref, m, (IntPtr)alca, w, h, menos, false, outras); s.bateria = bateria; Laco(m, w, h); } passos = m.c.passo - ini; if (s != null) notas += s.notas + "qualidade final " + s.Grau + (s.sala != null ? ", " + s.sala.g.placa + (s.sala.g.semPlaca ? " pelo processador" : "") : "");
             }
             catch (Exception e) { falha = e; Cofre.Anotar(e); while (!fechando) Thread.Sleep(100); }   // sem desenho a tela fica preta, como qualquer protetor
-            finally { try { if (m != null) m.Encerrar(); } catch (Exception e) { Cofre.Anotar(e); } try { palco.BeginInvoke((MethodInvoker)Acabou); } catch (InvalidOperationException) { } }
+            finally { try { if (m != null) m.Encerrar(); } catch (Exception e) { Cofre.Anotar(e); } Liberar(); try { palco.BeginInvoke((MethodInvoker)Acabou); } catch (InvalidOperationException) { } }
         }
+        /// <summary>Encerra as tarefas de fundo e devolve a placa de vídeo antes de o programa sair. Vem depois de gravar: se algo falhar aqui, a colônia já está no disco.</summary>
+        void Liberar() { if (s == null) return; double antes = desde.Elapsed.TotalMilliseconds; try { s.Dispose(); } catch (Exception e) { Cofre.Anotar(e); } notas += "; liberou em " + (int)(desde.Elapsed.TotalMilliseconds - antes) + " ms"; }
         void Laco(Motor m, int w, int h)
         {
             Stopwatch t = Stopwatch.StartNew(); double antes = t.Elapsed.TotalSeconds, amostra = 0; bool pediuApagar = false; while (!fechando)
