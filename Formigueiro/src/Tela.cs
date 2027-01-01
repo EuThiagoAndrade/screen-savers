@@ -48,6 +48,8 @@ namespace Formigueiro
         readonly Preferencias pref = Preferencias.Ler(); readonly List<Janela> janelas = new List<Janela>(); readonly Janela palco; readonly Stopwatch desde = Stopwatch.StartNew(); readonly int medir; readonly Rectangle? canto; readonly bool espelhar; readonly System.Windows.Forms.Timer vigia = new System.Windows.Forms.Timer { Interval = 1000 }; Thread desenho; Point? inicio;
         volatile bool fechando, apagado, bateria, noLimite, salvar; volatile int novoW, novoH; object alcaPalco; readonly ManualResetEvent salvou = new ManualResetEvent(false); string motivo = ""; double fechouEm; Exception falha;
 
+        /// <summary>O desenho usa poucos milissegundos por quadro, mas precisa deles na hora: com prioridade baixa, qualquer outro programa trabalhando fazia a imagem engasgar. Quem cede a vez são as tarefas de fundo, na Oficina.</summary>
+        public const ThreadPriority Prioridade = ThreadPriority.AboveNormal;
         /// <summary>medir: segundos de um teste discreto, atrás das outras janelas; 0 é o uso normal.</summary>
         public static void Rodar(int medir, Rectangle? canto, Rectangle? outro)
         {
@@ -59,9 +61,9 @@ namespace Formigueiro
         }
         Protetor(int medir, Rectangle? canto, Rectangle? outro)
         {
-            this.medir = medir; this.canto = canto; try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception) { }
+            this.medir = medir; this.canto = canto;
             Screen dono = Win.Monitor(pref.monitor); palco = Abrir(canto ?? dono.Bounds); alcaPalco = palco.Handle; if (medir == 0 || canto == null) foreach (Screen s in Screen.AllScreens) if (s.DeviceName != dono.DeviceName) Abrir(s.Bounds); if (outro != null) Abrir(outro.Value); espelhar = pref.espelhar && janelas.Count > 1; if (medir == 0) { palco.Activate(); Cursor.Hide(); }
-            novoW = palco.area.Width; novoH = palco.area.Height; bateria = Win.NaBateria; Win.AvisarMonitor(palco.Handle); vigia.Tick += delegate { Vigiar(); }; vigia.Start(); Vigiar(); desenho = new Thread(Desenhar) { Name = "desenho", IsBackground = true }; desenho.SetApartmentState(ApartmentState.MTA); desenho.Start(palco.Handle);
+            novoW = palco.area.Width; novoH = palco.area.Height; bateria = Win.NaBateria; Win.AvisarMonitor(palco.Handle); vigia.Tick += delegate { Vigiar(); }; vigia.Start(); Vigiar(); desenho = new Thread(Desenhar) { Name = "desenho", IsBackground = true, Priority = Prioridade }; desenho.SetApartmentState(ApartmentState.MTA); desenho.Start(palco.Handle);
         }
         Janela Abrir(Rectangle a) { Janela j = new Janela(a, medir > 0); j.mexeu = Mexeu; j.Aviso += Avisado; j.encerrando = delegate { fechando = true; desenho.Join(4500); return true; }; j.FormClosed += delegate { Fechar("janela fechada"); }; janelas.Add(j); j.Show(); j.Ajustar(); return j; }
 

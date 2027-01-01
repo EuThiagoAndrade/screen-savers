@@ -2,7 +2,7 @@ namespace Formigueiro
 {
     static partial class Simulador
     {
-        const string Lista = "economia [colônias], planos [quantos], folhaplanos arquivo [semente] [quantos], vida [colônias] [semanas] [aceleração] [pasta], estado, matar pasta (uso interno), ciclo [sementes], texturas assets saída, amostras pasta [semente], camera [minutos] [amostra], foto (ver Fotos.cs), defeitos amostra segundos [assuntos] [pasta] [sorte], pe amostra segundos pasta, paradas amostra [minutos], aberto (ver TestesTela.cs), abertura, filme e perfil (ver Filmes.cs e Fotos.cs), tela, fim pasta prefixo, ceu, longa pasta minutos [real], picos pasta segundos [sorte], diario semente dias pasta [número] [nome], visitar pasta prefixo, configurar pasta prefixo, preparar pasta [amostra], bancada arquivo [soldado] [giro] [incl] [zoom]";
+        const string Lista = "economia [colônias], planos [quantos], folhaplanos arquivo [semente] [quantos], vida [colônias] [semanas] [aceleração] [pasta], estado, matar pasta (uso interno), ciclo [sementes], texturas assets saída, amostras pasta [semente], camera [minutos] [amostra], foto (ver Fotos.cs), defeitos amostra segundos [assuntos] [pasta] [sorte], pe amostra segundos pasta, paradas amostra [minutos], engasgos amostra segundos [sorte] [largura altura], aberto (ver TestesTela.cs), abertura, filme e perfil (ver Filmes.cs e Fotos.cs), tela, fim pasta prefixo, ceu, longa pasta minutos [real], picos pasta segundos [sorte], diario semente dias pasta [número] [nome], visitar pasta prefixo, configurar pasta prefixo, preparar pasta [amostra], bancada arquivo [soldado] [giro] [incl] [zoom]";
         static bool Comando(string c, string[] a)
         {
             if (c == "economia") { TestarEconomia(a.Length > 1 ? int.Parse(a[1]) : 200); return true; }
@@ -13,7 +13,7 @@ namespace Formigueiro
             if (c == "texturas") { Texturas.Gerar(a[1], a[2]); return true; }
             if (c == "bancada") { System.Diagnostics.Stopwatch w = System.Diagnostics.Stopwatch.StartNew(); Gpu g = new Gpu(System.IntPtr.Zero, 1920, 1080, false); Pintor p = new Pintor(g, 1920, 1080, false); System.Console.WriteLine("pintor " + w.ElapsedMilliseconds + " ms"); System.Globalization.CultureInfo ci = System.Globalization.CultureInfo.InvariantCulture; Bancada b = new Bancada(p, a.Length > 2 ? float.Parse(a[2], ci) : 0, a.Length > 3 ? float.Parse(a[3], ci) : .5f, a.Length > 4 ? float.Parse(a[4], ci) : .35f); System.Console.WriteLine("modelos " + w.ElapsedMilliseconds + " ms"); b.Avancar(.1f); p.Quadro(b.Desenhar(a.Length > 5 ? float.Parse(a[5], ci) : 40, 1920 / 1080f)); p.Mostrar(false, 0, 0, 1, 0, 1, 0, 0); p.Gravar(a[1]); return true; }
             if (c == "amostras") { Amostras(a[1], a.Length > 2 ? long.Parse(a[2]) : 100); return true; }
-            if (c == "defeitos") { Defeitos(a); return true; } if (c == "pe") { PeDaPlanta(a); return true; } if (c == "paradas") { Paradas(a); return true; }
+            if (c == "defeitos") { Defeitos(a); return true; } if (c == "pe") { PeDaPlanta(a); return true; } if (c == "engasgos") { Engasgos(a); return true; } if (c == "paradas") { Paradas(a); return true; }
             if (c == "foto") { Fotografar(a); return true; }
             if (c == "camera") { TestarCamera(a.Length > 1 ? double.Parse(a[1], I) : 30, a.Length > 2 ? a[2] : null); return true; }
             if (c == "preparar") { Preparar(a[1], a.Length > 2 ? a[2] : null); return true; }

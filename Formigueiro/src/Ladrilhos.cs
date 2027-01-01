@@ -9,7 +9,7 @@ namespace Formigueiro
     sealed class Oficina : IDisposable
     {
         readonly object trava = new object(); readonly LinkedList<Action> fila = new LinkedList<Action>(); readonly Queue<Action> prontos = new Queue<Action>(); int ativos; volatile bool fim; public Exception erro;
-        readonly Thread[] linhas; public Oficina(int n) { linhas = new Thread[n]; for (int i = 0; i < n; i++) { Thread t = linhas[i] = new Thread(Trabalhar) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "oficina" }; t.Start(); } }
+        readonly Thread[] linhas; public Oficina(int n) { linhas = new Thread[n]; for (int i = 0; i < n; i++) { Thread t = linhas[i] = new Thread(Trabalhar) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "oficina" }; t.Start(); } }
         public static int Linhas { get { return Math.Max(1, Math.Min(8, Environment.ProcessorCount - 2)); } }
         /// <summary>faz roda em segundo plano e devolve o que entregar na linha de execução do desenho.</summary>
         public void Pedir(Func<Action> faz, bool urgente) { Action a = delegate { Action pronto = null; try { pronto = faz(); } catch (Exception e) { erro = e; } lock (trava) { ativos--; if (pronto != null) prontos.Enqueue(pronto); Monitor.PulseAll(trava); } }; lock (trava) { if (urgente) fila.AddFirst(a); else fila.AddLast(a); ativos++; Monitor.PulseAll(trava); } }

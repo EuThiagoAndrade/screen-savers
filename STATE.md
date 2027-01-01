@@ -23,9 +23,11 @@ Depois disso, o responsável assistiu a 8 minutos numa janela pequena e fez trê
 - **Quem descia do caule com folha afundava no chão.** Agora faz a curva e sai andando. Cabeças dentro da terra no pé da planta: de 130 para 0.
 - **Formigas paradas nos túneis:** estão em repouso, não travadas nem mortas. Perto de metade da colônia adulta repousa a cada momento. Em 10 minutos simulados em dois ninhos, nenhuma travou.
 
-Nessa exibição, o ninho cheio teve 35 quadros atrasados em 5 minutos, o pior com 156 ms. A causa não foi investigada.
+Nessa exibição, o ninho cheio teve 35 quadros atrasados em 5 minutos. A causa mais provável, medida depois: o protetor rodava com prioridade abaixo do normal e perdia a vez quando outro programa usava o processador em rajadas (havia um gerando vídeo). Agora o desenho tem prioridade, e só as tarefas de fundo cedem a vez. Na mesma execução, alternando as duas formas, os atrasos caíram de 65 para 4.
 
-Os medidores são os comandos `defeitos`, `pe` e `paradas` do simulador. Passaram a verificação completa, `tela` e `camera`. Ainda falta ver em tela cheia, com o responsável.
+No mesmo dia, ele aprovou a rainha sobre o fungo e a descida do caule.
+
+Os medidores são os comandos `defeitos`, `pe`, `paradas` e `engasgos` do simulador. Passaram a verificação completa, `tela` e `camera`. Ainda falta ver em tela cheia, com o responsável.
 
 ## Revisão das cenas, em 29/12
 
@@ -57,10 +59,12 @@ Aberto com dois cliques, sem instalar: 3 minutos e depois 6. Memória média de 
 
 ## Próximos passos, em ordem
 
-0. **Antes do resto:** o responsável assistir às cenas corrigidas, sobretudo a fundação e um jardim de perto.
-1. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas), em casa ou, no trabalho, só com a liberação da TI:** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir os picos de memória antes de publicar. Em 28/12 o responsável adiou este teste, porque precisava do computador.
-2. **Levar para a `main` por PR.** É nível 2 (`AGENTS.md`): revisão de outra IA, verificação passando no GitHub e aprovação do responsável. As regras novas entram na `main` nesse mesmo PR. Depois do merge, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
-3. **No computador do trabalho:** `git pull` antes de continuar. As travas do Git já estão ligadas nos dois.
+Em 01/01 o responsável inverteu a ordem: primeiro a revisão, depois o teste longo, que assim já roda com o que a revisão corrigir.
+
+1. **Revisão do PR por outra IA.** O PR da branch `formigueiro` para a `main` é nível 2 (`AGENTS.md`) e fica como rascunho até o teste abaixo passar. O autor responde a cada ponto.
+2. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas), em casa ou, no trabalho, só com a liberação da TI:** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir os picos de memória antes de publicar.
+3. **Merge na `main`,** com a verificação passando no GitHub e a aprovação do responsável. As regras novas entram nesse mesmo PR. Antes, atualizar a situação do Formigueiro no `README.md`. Depois, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
+4. **No computador do trabalho:** `git pull` antes de continuar. As travas do Git já estão ligadas nos dois.
 
 ## Melhoria futura
 
