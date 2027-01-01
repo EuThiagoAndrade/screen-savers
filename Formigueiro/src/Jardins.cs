@@ -20,7 +20,7 @@ namespace Formigueiro
 
     sealed partial class Palco
     {
-        sealed class Canteiro { public float nivel = -9; public Lote[] malha = new Lote[4]; public Horta horta; public bool pedido; public int pedidoNivel; public V3[] lugar = new V3[0], normal = new V3[0]; public float nivelLugar = -9; public bool lugarPedido; }
+        sealed class Canteiro { public float nivel = -9; public Lote[] malha = new Lote[4]; public Horta horta; public bool pedido; public int pedidoNivel; public V3[] lugar = new V3[0], normal = new V3[0]; public int[] marca = new int[0]; public float nivelLugar = -9; public bool lugarPedido; }
         readonly Canteiro[] canteiros = new Canteiro[14]; Lote larvaMini, pupa, pupaMini; readonly Lote[] ovos = new Lote[3], lascas = new Lote[4]; int trocas;
         void PrepararJardins()
         {
@@ -37,23 +37,23 @@ namespace Formigueiro
             bool ok = true; for (int k = 0; k < 14; k++)
             {
                 Canteiro q = canteiros[k]; float n = NivelDe(k); Camara m = c.mundo.camaras[k]; if (n < .012f) { if (dentro.hortas[k] != null) { dentro.hortas[k] = null; q.horta = null; q.nivel = -9; for (int i = 0; i < 4; i++) { p.Tirar(q.malha[i]); q.malha[i] = null; } } continue; }
-                if (q.horta == null || Math.Abs(q.horta.nivel - n) > .03f && !q.pedido) { q.horta = new Horta(corte.t, m, k, n); dentro.hortas[k] = q.horta; } if (!o.Ve(Terreno.MmX(m.cx), Terreno.MmY(m.cy), -10, m.rx * 2.2f)) continue;
+                if (q.horta == null || Math.Abs(q.horta.nivel - n) > (c.abertura >= 0 ? .005f : .03f) && !q.pedido) { q.horta = new Horta(corte.t, m, k, n); dentro.hortas[k] = q.horta; } if (!o.Ve(Terreno.MmX(m.cx), Terreno.MmY(m.cy), -10, m.rx * 2.2f)) continue;
                 if ((q.malha[nivelMalha] == null || Math.Abs(q.nivel - q.horta.nivel) > .001f) && !q.pedido)
                 {
                     q.pedido = true; Horta h = q.horta; bool mudou = Math.Abs(q.nivel - h.nivel) > .001f; float g = Math.Max(.3f, Corte.Grao[nivelMalha] * (nivelMalha == 0 ? 1.1f : .95f)); int nm = nivelMalha; of.Pedir(delegate
                     {
                         int nx = (int)((h.rx * 2 + 16) / g), ny = (int)((h.ry * 2 + 12) / g), nz = (int)(26 / g); Pedaco x = Escultor.Meu.Extrair(h.Base, delegate(V3 s, float l) { return h.Farelo(s, h.Base(s)); }, new V3(h.cx - h.rx - 8, h.cy - h.ry - 6, -27), nx, ny, nz, g, g < .5f ? 4 : 2, 2.2f, delegate(V3 s, V3 no, out V3 cor, out float br, ref float cam) { br = 0; float v = 1 + .10f * Rapido.Ruido(s.x * .11f, s.y * .11f, s.z * .1f + 5); cor = h.lixo ? new V3(.40, .31, .22) * v : new V3(1.10, 1.05, .98) * v; }, 9, 2, h.lixo ? 17 : 23);
-                        x.Apertar(); V3[] lug = null, nor = null; if (mudou) Lugares(h, out lug, out nor); return delegate { q.pedido = false; if (mudou) { for (int i = 0; i < 4; i++) { p.Tirar(q.malha[i]); q.malha[i] = null; } q.nivel = h.nivel; q.lugar = lug; q.normal = nor; } p.Tirar(q.malha[nm]); q.malha[nm] = p.Novo(x); };
+                        x.Apertar(); V3[] lug = null, nor = null; int[] mar = null; if (mudou) Lugares(h, out lug, out nor, out mar); return delegate { q.pedido = false; if (mudou) { for (int i = 0; i < 4; i++) { p.Tirar(q.malha[i]); q.malha[i] = null; } q.nivel = h.nivel; q.lugar = lug; q.normal = nor; q.marca = mar; } p.Tirar(q.malha[nm]); q.malha[nm] = p.Novo(x); };
                     }, urgente);
                 }
                 bool tem = false; for (int i = 0; i < 4; i++) tem |= q.malha[i] != null; if (!tem) ok = false;
             }
             return ok;
         }
-        /// <summary>Pontos da superfície do fungo onde cabem crias e lascas de folha.</summary>
-        static void Lugares(Horta h, out V3[] lug, out V3[] nor)
+        /// <summary>Pontos da superfície do fungo onde cabem crias e lascas de folha. A marca de cada ponto não muda quando o fungo cresce: a cria e a folha continuam onde estavam.</summary>
+        static void Lugares(Horta h, out V3[] lug, out V3[] nor, out int[] mar)
         {
-            List<V3> l = new List<V3>(), n = new List<V3>(); Random r = new Random(h.camara * 71 + 5); for (int i = 0; i < 900 && l.Count < 520; i++) { double a = r.NextDouble() * 6.2832, q = Math.Sqrt(r.NextDouble()); V3 p = new V3(h.cx + Math.Cos(a) * q * h.rx * .95, h.cy + Math.Sin(a) * q * h.ry * .95, 2); float d = 9; for (int k = 0; k < 26; k++) { d = h.D(p); if (d < .05f) break; p.z -= Math.Min(2, d * .8f); } if (d > .05f || p.z < -22 || p.z > 1.5f) continue; float gx, gy; if (h.t.c.Ler(p.x, p.y, out gx, out gy) < 2.2f) continue; V3 no = h.Normal(p, .5f); l.Add(p); n.Add(no); } lug = l.ToArray(); nor = n.ToArray();
+            List<V3> l = new List<V3>(), n = new List<V3>(); List<int> m = new List<int>(); Random r = new Random(h.camara * 71 + 5); for (int i = 0; i < 900 && l.Count < 520; i++) { double a = r.NextDouble() * 6.2832, q = Math.Sqrt(r.NextDouble()); V3 p = new V3(h.cx + Math.Cos(a) * q * h.rx * .95, h.cy + Math.Sin(a) * q * h.ry * .95, 2); float d = 9; for (int k = 0; k < 26; k++) { d = h.D(p); if (d < .05f) break; p.z -= Math.Min(2, d * .8f); } if (d > .05f || p.z < -22 || p.z > 1.5f) continue; float gx, gy; if (h.t.c.Ler(p.x, p.y, out gx, out gy) < 2.2f) continue; V3 no = h.Normal(p, .5f); l.Add(p); n.Add(no); m.Add(i); } lug = l.ToArray(); nor = n.ToArray(); mar = m.ToArray();
         }
         static V3 Outro(V3 n, float g) { V3 a = V3.Cruz(n, Math.Abs(n.y) < .9f ? new V3(0, 1, 0) : new V3(1, 0, 0)).N, b = V3.Cruz(n, a); return a * (float)Math.Cos(g) + b * (float)Math.Sin(g); }
         static float Somar(int[] v) { int s = 0; foreach (int x in v) s += x; return s; }
@@ -65,8 +65,8 @@ namespace Formigueiro
                 Canteiro q = canteiros[k]; Camara m = c.mundo.camaras[k]; if (q.horta == null || !o.Ve(q.horta.cx, q.horta.cy, -10, m.rx * 2.2f)) continue; Lote l = q.malha[nivelMalha]; for (int i = 0; i < 4 && l == null; i++) l = q.malha[i]; if (l != null) l.Por(Pose.Zero, new V3(1, 1, 1), k < 12 ? c.doenca[k] : 0); if (k >= 12 || q.lugar.Length == 0) continue;
                 float px = o.Pontos(new V3(q.horta.cx, q.horta.cy, -8), p.h); if (px < 2.2f) continue; float parte = k == real ? .55f : nj > 1 ? .45f / (nj - 1) : 0; if (nj == 1) parte = 1; int no = (int)Math.Min(46, Math.Ceiling(ov * parte / 9)), nl = (int)Math.Min(170, la * parte), np = (int)Math.Min(90, pu * parte), nf = (int)(14 + 26 * q.horta.nivel); if (k != real) no /= 3; int j = 0, tot = q.lugar.Length; float cri = (k * 37 % 100) * .01f;
                 // as crias ficam juntas, no meio da massa; as lascas novas, no alto
-                float mx = q.horta.cx + (cri - .5f) * m.rx, my = q.horta.cy - m.ry * .35f; int po = 0, pl = 0, pp = 0; for (int i = 0; i < tot && (po < no || pl < nl || pp < np); i++) { V3 s = q.lugar[i], n = q.normal[i]; float dx = (s.x - mx) / (m.rx * 1.35f), dy = (s.y - my) / (m.ry * 1.6f), d = dx * dx + dy * dy, ac = R.Acaso(i, k, 3); if (d > .25f + ac) continue; if (!o.Ve(s.x, s.y, s.z, 3)) { continue; } float gi = R.Acaso(i, k, 9) * 6.28f; V3 x = Outro(n, gi); Pose b = new Pose(x, n, V3.Cruz(x, n), s); bool perto = px * 2.6f > 26; if (d < .3f && po < no && i % 3 == 0) { po++; ovos[i % 3].Por(b.Escala(1.5f + .8f * ac), new V3(1, 1, 1), i); } else if (pl < nl && i % 5 < 3) { pl++; float t = 1.5f + 1.7f * R.Acaso(i, k, 12) * R.Acaso(i, k, 13); (perto ? larva : larvaMini).Por((new Pose(x, V3.Cruz(n, x), n, s + n * (t * .16f))).Escala(t), new V3(1, .98, .94), i); } else if (pp < np) { pp++; float t = 2.1f + .9f * R.Acaso(i, k, 14); (perto ? pupa : pupaMini).Por((new Pose(x, n, V3.Cruz(x, n), s + n * (t * .15f))).Escala(t), new V3(1, .95, .85), i); } }
-                for (int i = tot - 1; i >= 0 && j < nf; i--) { V3 s = q.lugar[i], n = q.normal[i]; if (n.y < .25f || R.Acaso(i, k, 21) > .75f || !o.Ve(s.x, s.y, s.z, 3)) continue; j++; V3 x = Outro(n, i * 2.4f); float t = .8f + 1.3f * R.Acaso(i, k, 22); lascas[i & 3].Por(new Pose(x, n, V3.Cruz(x, n), s + n * .15f).Escala(t), new V3(.55, .62, .60) * (.7f + .6f * R.Acaso(i, k, 23)), i); }
+                float mx = q.horta.cx + (cri - .5f) * m.rx, my = q.horta.cy - m.ry * .35f; int po = 0, pl = 0, pp = 0; for (int a = 0; a < tot && (po < no || pl < nl || pp < np); a++) { int i = q.marca[a]; V3 s = q.lugar[a], n = q.normal[a]; float dx = (s.x - mx) / (m.rx * 1.35f), dy = (s.y - my) / (m.ry * 1.6f), d = dx * dx + dy * dy, ac = R.Acaso(i, k, 3); if (d > .25f + ac) continue; if (!o.Ve(s.x, s.y, s.z, 3)) { continue; } float gi = R.Acaso(i, k, 9) * 6.28f; V3 x = Outro(n, gi); Pose b = new Pose(x, n, V3.Cruz(x, n), s); bool perto = px * 2.6f > 26; if (d < .3f && po < no && i % 3 == 0) { po++; ovos[i % 3].Por(b.Escala(1.5f + .8f * ac), new V3(1, 1, 1), i); } else if (pl < nl && i % 5 < 3) { pl++; float t = 1.5f + 1.7f * R.Acaso(i, k, 12) * R.Acaso(i, k, 13); (perto ? larva : larvaMini).Por((new Pose(x, V3.Cruz(n, x), n, s + n * (t * .16f))).Escala(t), new V3(1, .98, .94), i); } else if (pp < np) { pp++; float t = 2.1f + .9f * R.Acaso(i, k, 14); (perto ? pupa : pupaMini).Por((new Pose(x, n, V3.Cruz(x, n), s + n * (t * .15f))).Escala(t), new V3(1, .95, .85), i); } }
+                for (int a = tot - 1; a >= 0 && j < nf; a--) { int i = q.marca[a]; V3 s = q.lugar[a], n = q.normal[a]; if (n.y < .25f || R.Acaso(i, k, 21) > .75f || !o.Ve(s.x, s.y, s.z, 3)) continue; j++; V3 x = Outro(n, i * 2.4f); float t = .8f + 1.3f * R.Acaso(i, k, 22); lascas[i & 3].Por(new Pose(x, n, V3.Cruz(x, n), s + n * .15f).Escala(t), new V3(.55, .62, .60) * (.7f + .6f * R.Acaso(i, k, 23)), i); }
             }
         }
     }

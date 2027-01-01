@@ -12,7 +12,7 @@ namespace Formigueiro
     {
         public readonly Pintor p; public readonly Colonia c; public readonly Oficina of; public readonly Cascalho casc; public readonly Corte corte; public readonly Piso piso; public readonly bool economico; float relogio, ceuAlt; double agora;
         /// <summary>molde: outro palco no mesmo pintor, de onde vêm as malhas que não dependem da colônia.</summary>
-        public Palco(Pintor p, Oficina of, Cascalho casc, Colonia c, Palco molde = null) { this.molde = molde; this.p = p; this.of = of; this.casc = casc; this.c = c; economico = p.economico; corte = new Corte(p, of, casc, c); piso = new Piso(p, of, casc, corte.t, c.semente); Parallel.Invoke(PrepararBichos, PrepararJardins); Fonte f = c.fontes[0]; float fx = Terreno.MmX(f.x), fz = Terreno.MmZ(f.z); planta = new Planta(p, new V3(fx, corte.t.Altura(fx, fz), fz), c.semente); Parallel.Invoke(PrepararQuintal, PrepararAsas); this.molde = null; }
+        public Palco(Pintor p, Oficina of, Cascalho casc, Colonia c, Palco molde = null) { this.molde = molde; this.p = p; this.of = of; this.casc = casc; this.c = c; economico = p.economico; corte = new Corte(p, of, casc, c); piso = new Piso(p, of, casc, corte.t, c.semente); Parallel.Invoke(PrepararBichos, PrepararJardins); Fonte f = c.fontes[0]; float fx = Terreno.MmX(f.x), fz = Terreno.MmZ(f.z); planta = new Planta(p, new V3(fx, corte.t.Altura(fx, fz), fz), c.semente); planta.chao = delegate(float x, float z) { return piso.Chao.t.Altura(x, z); }; Parallel.Invoke(PrepararQuintal, PrepararAsas); this.molde = null; }
         Palco molde;
         public void Dispose() { Soltar(null); }
         /// <summary>Devolve à placa de vídeo as malhas que só este palco usa.</summary>

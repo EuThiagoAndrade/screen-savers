@@ -71,15 +71,16 @@ namespace Formigueiro
         public void Aquecer() { bool corta; Plano q = dir.Quadro(0, Asp, out corta); pal.Preparar(q, true); of.Terminar(); ultimo = q; }
 
         // ==================================================================== um quadro
+        float emenda; int grauVisto = -1;   // a terra trocou de grau de detalhe: a imagem passa de uma para a outra em poucos quadros, sem estalo
         public Plano? livre; public float fusao;   // livre: quando preenchido, manda no lugar da câmera. fusao: quanto da cena anterior ainda se vê nesse caso
         public Passado passado; Palco proximo; Colonia proxima; volatile bool feito; Action aoTrocar; Plano planoNovo;
         /// <summary>Desenha e apresenta. dt em segundos de relógio; fracao, quanto falta para o próximo passo da colônia.</summary>
         public void Quadro(float dt, float fracao)
         {
             tempo += dt; if (tempo - ceuEm > 2) Astros(); if (passado != null) { passado.Avancar(dt); letra.Trocar(passado.Legenda()); } bool corta = false; Plano q = livre.HasValue ? livre.Value : passado != null ? Diretor.Largo(Asp, 0) : dir.Quadro(dt, Asp, out corta); if (corta) p.GuardarAnterior(); ultimo = q;
-            of.Entregar(3); Olhar o = pal.Montar(q, ceu, dt, fracao); p.Quadro(o); Luzes(dt); letra.Quadro(dt, p); Emendar(); Mostrar(p, naTela); foreach (Gpu.Vidro v in espelhos) p.Repetir(v); if (naTela) g.Apresentar(0);
+            of.Entregar(3); Olhar o = pal.Montar(q, ceu, dt, fracao); int grauAgora = q.corte ? pal.corte.GrauVisto : 10 + pal.piso.GrauVisto; if (!corta && grauAgora >= 0 && grauVisto >= 0 && grauAgora != grauVisto && dir.antigo <= 0 && fusao <= 0) { p.GuardarAnterior(); emenda = .8f; } grauVisto = grauAgora; p.Quadro(o); emenda = Math.Max(0, emenda - dt / .22f); Luzes(dt); letra.Quadro(dt, p); Emendar(); Mostrar(p, naTela); foreach (Gpu.Vidro v in espelhos) p.Repetir(v); if (naTela) g.Apresentar(0);
         }
-        void Mostrar(Pintor p, bool tela) { float tw = p.wTexto / (float)p.w, th = p.hTexto / (float)p.h, x = .5f - tw / 2, y = legendaEmbaixo ? .93f - th : .05f; if (Asp > 1) x = .045f; p.Mostrar(tela, (float)(tempo % 1000), livre.HasValue || passado != null ? fusao : Math.Max(fusao, dir.antigo), brilho, letra.Alfa, R.S(0, 1, entrada) * preto, x, y); }
+        void Mostrar(Pintor p, bool tela) { float tw = p.wTexto / (float)p.w, th = p.hTexto / (float)p.h, x = .5f - tw / 2, y = legendaEmbaixo ? .93f - th : .05f; if (Asp > 1) x = .045f; p.Mostrar(tela, (float)(tempo % 1000), Math.Max(emenda, livre.HasValue || passado != null ? fusao : Math.Max(fusao, dir.antigo)), brilho, letra.Alfa, R.S(0, 1, entrada) * preto, x, y); }
         /// <summary>Repete a última imagem, sem montar outra: para quando só a janela mudou.</summary>
         void Luzes(float dt)
         {

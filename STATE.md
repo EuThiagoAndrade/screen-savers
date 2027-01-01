@@ -8,6 +8,25 @@ Atualizado em 01/01/2027.
 - **Formigueiro:** programa completo, na branch `formigueiro`. Falta terminar os testes abaixo. A `main` ainda não tem o Formigueiro.
 - **Governança:** níveis de risco, travas e verificação automática prontos na branch `formigueiro` desde 28/12. No GitHub, a `main` só bloqueia exclusão e reescrita do histórico, para todos. PR, aprovação e análise deixaram de ser obrigatórios, por decisão do responsável.
 
+## Pente fino das cenas, em 01/01, em casa
+
+O responsável apontou piscadas de câmera, formigas girando e formigas aparecendo pela metade ou fora do buraco. Corrigido e medido sem janela, com a versão anterior ao lado:
+
+- **Giro e tremor:** a formiga corria em volta de um ponto que não alcançava. Agora para ou contorna. No ninho de 1100 dias, as que giravam caíram de 4,0% para 0,2%, e as que tremiam, de 8,6% para 0,6%.
+- **Piscadas:** a luz mudava de uma vez quando um bloco de terra saía da tela; a terra trocava de detalhe sem transição; folhas e crias trocavam de lugar no jardim. Nesse ninho, de 57 para 10.
+- **Fundação:** a rainha cava da beirada, entra quando cabe e segue o túnel como um trem, sem travar na curva.
+- **Sobra:** ao entrar no poço, o abdômen da rainha some atrás da beirada por uns 2 segundos. No ninho cheio, 2,4% das formigas vistas, quase todas em repouso, ainda ficam em parte na terra (eram 4,8%).
+
+Depois disso, o responsável assistiu a 8 minutos numa janela pequena e fez três observações:
+
+- **A rainha sumia atrás do fungo que crescia.** Agora ela fica por cima dele, e o fungo cresce em passos menores.
+- **Quem descia do caule com folha afundava no chão.** Agora faz a curva e sai andando. Cabeças dentro da terra no pé da planta: de 130 para 0.
+- **Formigas paradas nos túneis:** estão em repouso, não travadas nem mortas. Perto de metade da colônia adulta repousa a cada momento. Em 10 minutos simulados em dois ninhos, nenhuma travou.
+
+Nessa exibição, o ninho cheio teve 35 quadros atrasados em 5 minutos, o pior com 156 ms. A causa não foi investigada.
+
+Os medidores são os comandos `defeitos`, `pe` e `paradas` do simulador. Passaram a verificação completa, `tela` e `camera`. Ainda falta ver em tela cheia, com o responsável.
+
 ## Revisão das cenas, em 29/12
 
 O responsável viu erros de câmera e blocos sumindo quando a formiga cavava. Todas as cenas foram gravadas e conferidas, e o que estava errado foi corrigido:
@@ -35,11 +54,10 @@ Aberto com dois cliques, sem instalar: 3 minutos e depois 6. Memória média de 
 - **O programa caiu às 13:47,** com o erro `c0000005`, cerca de 6 segundos depois de gravar a colônia. Parece ter sido no fechamento. Não se sabe se a causa é o programa ou a interferência do programa de segurança. Na segunda vez não houve registro de queda.
 - **Em 01/01, em casa, a queda não se repetiu:** 33 fechamentos com a versão antiga, um deles depois de 200 segundos, com a janela fora da área visível e sem foco. A causa continua sem prova.
 - **O fechamento foi corrigido no mesmo dia.** O programa saía sem encerrar as tarefas de fundo nem liberar a placa de vídeo. Agora grava a colônia, libera tudo e só então sai. Passou em 17 fechamentos, um deles depois de 200 segundos e 8 com a imagem repetida em duas janelas. Só um teste no trabalho, com a liberação da TI, dirá se resolve a queda de lá.
-- O responsável assistiu e tem melhorias a pedir. Ainda não disse quais.
 
 ## Próximos passos, em ordem
 
-0. **Antes do resto:** receber do responsável a lista de melhorias.
+0. **Antes do resto:** o responsável assistir às cenas corrigidas, sobretudo a fundação e um jardim de perto.
 1. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas), em casa ou, no trabalho, só com a liberação da TI:** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir os picos de memória antes de publicar. Em 28/12 o responsável adiou este teste, porque precisava do computador.
 2. **Levar para a `main` por PR.** É nível 2 (`AGENTS.md`): revisão de outra IA, verificação passando no GitHub e aprovação do responsável. As regras novas entram na `main` nesse mesmo PR. Depois do merge, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
 3. **No computador do trabalho:** `git pull` antes de continuar. As travas do Git já estão ligadas nos dois.

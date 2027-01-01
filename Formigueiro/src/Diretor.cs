@@ -174,7 +174,7 @@ namespace Formigueiro
         public Plano Quadro(float dt, float proporcao, out bool corta)
         {
             corta = false; asp = proporcao; total += dt; quadros++; if (antigo > 0) antigo = Math.Max(0, antigo - dt / (reduzir ? 3.2f : 1.7f)); if (atual == null) { atual = c.abertura >= 0 ? Fundar(c.passoAbertura) : Geral(); tempo = 0; Avisar(atual); Preparo(); }
-            if (viajando) { viagem += dt; Acompanhar(prox, dt); Plano fim = Seguir(prox, Em(prox, 0)); float u = Suave(viagem / durViagem); ultimo = Mistura(de, fim, u); Gastar(u < .5f ? atual.classe : prox.classe, dt); if (viagem >= durViagem) { viajando = false; atual = prox; prox = null; tempo = 0; perdeu = vazio = 0; Avisar(atual); } return ultimo; }
+            if (viajando) { viagem += dt; Acompanhar(prox, dt); de.alvo = de.alvo + embalo * dt; embalo = embalo * (float)Math.Exp(-dt * 1.6); Plano fim = Seguir(prox, Em(prox, 0)); float u = Suave(viagem / durViagem); ultimo = Mistura(de, fim, u); Gastar(u < .5f ? atual.classe : prox.classe, dt); if (viagem >= durViagem) { viajando = false; atual = prox; prox = null; tempo = 0; perdeu = vazio = 0; Avisar(atual); } return ultimo; }
             tempo += dt; Gastar(atual.classe, dt); Acompanhar(atual, dt); Vigiar(dt); if (atual.segue != 0 && quadros % 20 == 0 && vel.Tam > .5f) { Plano f = ultimo; f.alvo = f.alvo + vel * 5; preparar(f, false); }
             if (atual.passoFim > 0 && c.passoAbertura >= atual.passoFim) atual.dur = Math.Min(atual.dur, tempo); else if (atual.passoFim > 0 && c.abertura >= 0 && tempo > atual.dur - .1) atual.dur = tempo + .1;
             if (prox == null && tempo > atual.dur - 9) { prox = Escolher(); pronto = false; } if (prox != null && quadros % 5 == 0) Preparo();
@@ -182,12 +182,13 @@ namespace Formigueiro
             {
                 if (prox.segue != 0 && !Alvo(prox).HasValue) { prox = Escolher(); pronto = false; } else
                 {
-                    Plano a = ultimo; Tomada velha = atual; temPos = temPos && seguindo == prox.segue; perdeu = 0; Acompanhar(prox, 0); Plano b = Seguir(prox, Em(prox, 0)); if (PodeViajar(a, b)) { de = a; viajando = true; viagem = 0; durViagem = Viagem(a, b); return ultimo; }
+                    Plano a = ultimo; Tomada velha = atual; temPos = temPos && seguindo == prox.segue; perdeu = 0; Acompanhar(prox, 0); Plano b = Seguir(prox, Em(prox, 0)); if (PodeViajar(a, b)) { embalo = anda; de = a; de.alvo = de.alvo + embalo * dt; viajando = true; viagem = 0; durViagem = Viagem(a, b); return ultimo = de; }   // a viagem sai com a velocidade que a câmera já tinha, sem freada
                     atual = prox; prox = null; tempo = 0; perdeu = vazio = 0; antigo = 1; corta = true; Avisar(atual);
                 }
             }
-            return ultimo = Seguir(atual, Em(atual, tempo));
+            Plano novo = Seguir(atual, Em(atual, tempo)); if (dt > 1e-4f) anda = corta || ultimo.corte != novo.corte ? new V3(0, 0, 0) : (novo.alvo - ultimo.alvo) * (1 / dt); if (anda.Tam > 60) anda = anda * (60 / anda.Tam); return ultimo = novo;
         }
+        V3 anda, embalo;   // velocidade da mira, em mm por segundo
         void Avisar(Tomada t) { passados.Add(t.assunto); if (passados.Count > 12) passados.RemoveAt(0); if (anotar != null) anotar(t); }
         void Gastar(Classe k, float dt) { gasto[(int)k] += dt; if (k == Classe.Aberto && ultimo.zoom < 1.2f) semPlaca = 0; else semPlaca += dt; }
         void Preparo()

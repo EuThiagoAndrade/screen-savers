@@ -56,7 +56,9 @@ namespace Formigueiro
             if (agora - reservou < 1.5) return; reservou = agora; int n = Grao.Length - 1; float l = Grao[n] * Lado; for (int y = (int)Math.Floor(-700 / l); y * l < 30; y++) for (int x = (int)Math.Floor(-900 / l); x * l < 900; x++) { Ladrilho q; int k = Chave(x, y); if (!tudo[n].TryGetValue(k, out q)) { tudo[n][k] = q = new Ladrilho(); Fazer(q, n, x, y, true); } else if (q.vencido && !q.pedido) Fazer(q, n, x, y, false); }
         }
         /// <summary>Encomenda o que o olhar vai ver. Verdadeiro quando já está tudo pronto.</summary>
-        public bool Pedir(Olhar o, int nivel, bool urgente) { bool ok = true; foreach (int[] q in Visiveis(o, nivel, 0)) { Ladrilho l; if (!tudo[nivel].TryGetValue(Chave(q[0], q[1]), out l)) { tudo[nivel][Chave(q[0], q[1])] = l = new Ladrilho(); Fazer(l, nivel, q[0], q[1], urgente); } else if (l.vencido && !l.pedido && urgente) Fazer(l, nivel, q[0], q[1], urgente); if (l.terra == null) ok = false; } return ok; }
+        // blocos logo fora da tela, que ainda fazem sombra dentro dela: sem eles, a luz entrava de uma vez quando um bloco saía do quadro
+        const float Alcance = 26; readonly HashSet<int> naTela = new HashSet<int>();
+        public bool Pedir(Olhar o, int nivel, bool urgente) { bool ok = true; naTela.Clear(); foreach (int[] q in Visiveis(o, nivel, 0)) naTela.Add(Chave(q[0], q[1])); foreach (int[] q in Visiveis(o, nivel, Alcance)) { bool mostra = naTela.Contains(Chave(q[0], q[1])); Ladrilho l; if (!tudo[nivel].TryGetValue(Chave(q[0], q[1]), out l)) { tudo[nivel][Chave(q[0], q[1])] = l = new Ladrilho(); Fazer(l, nivel, q[0], q[1], urgente); } else if (l.vencido && !l.pedido && urgente) Fazer(l, nivel, q[0], q[1], urgente); if (l.terra == null && mostra) ok = false; } return ok; }
         void Fazer(Ladrilho l, int nivel, int x, int y, bool urgente) { l.pedido = true; Terreno u = t; int v = versao; of.Pedir(delegate { Pedaco m; Pedrinhas ped; Esculpir(u, nivel, x, y, out m, out ped); return delegate { if (l.terra != null && l.versao > v) { l.pedido = l.velho = false; return; } Receber(l, nivel, x, y, m, ped); l.versao = v; if (l.velho) { l.velho = false; l.vencido = l.versao != versao; } }; }, urgente); }
         void Receber(Ladrilho l, int nivel, int x, int y, Pedaco m, Pedrinhas ped) { l.pedido = l.vencido = false; Lote a = l.terra; l.terra = p.Novo(m); l.pedras = ped; float d = Grao[nivel] * Lado; l.centro = new V3((x + .5) * d, (y + .5) * d, -13); l.raio = d * .75f + 17; p.Tirar(a); }
 
@@ -97,10 +99,11 @@ namespace Formigueiro
         public void Desenhar(Olhar o, int nivel, int altura)
         {
             int usa = -1, vencido = -1, parte = -1; float mais = 0; for (int i = -1; i < Grao.Length - nivel; i++) { int n = i <= 0 ? nivel : nivel + i; if (i == 0) { if (usado < 0) continue; n = usado; } List<int[]> v = Visiveis(o, n, 0); int tem = 0; bool fresco = true; foreach (int[] q in v) { Ladrilho l; if (tudo[n].TryGetValue(Chave(q[0], q[1]), out l) && l.terra != null) { tem++; if (l.vencido) fresco = false; } } if (tem == v.Count) { if (fresco && (n <= nivel + 1 || vencido < 0) || i == 0 && usado == nivel) { usa = n; break; } if (vencido < 0 || i == 0) vencido = n; } else if (tem > mais * v.Count) { mais = tem / (float)v.Count; parte = n; } }
-            if (usa < 0) usa = vencido >= 0 ? vencido : parte; if (usa >= 0) { int n = usado = usa; foreach (int[] q in Visiveis(o, n, 0)) { Ladrilho l; if (!tudo[n].TryGetValue(Chave(q[0], q[1]), out l) || l.terra == null || !o.Ve(l.centro.x, l.centro.y, l.centro.z, l.raio)) continue; l.terra.Por(Pose.Zero, new V3(1, 1, 1), 0); casc.Desenhar(o, l.pedras, altura); } }
+            if (usa < 0) usa = vencido >= 0 ? vencido : parte; if (usa >= 0) { int n = usado = usa; GrauVisto = n; foreach (int[] q in Visiveis(o, n, Alcance)) { Ladrilho l; if (!tudo[n].TryGetValue(Chave(q[0], q[1]), out l) || l.terra == null || !o.Ve(l.centro.x, l.centro.y, l.centro.z, l.raio + Alcance)) continue; l.terra.Por(Pose.Zero, new V3(1, 1, 1), 0); if (o.Ve(l.centro.x, l.centro.y, l.centro.z, l.raio)) casc.Desenhar(o, l.pedras, altura); } }
         }
         /// <summary>Os pedaços finos, que podem sair da memória e ser refeitos quando a câmera voltar. Os graus mais grossos cobrem o ninho inteiro e ficam.</summary>
         public void Guardados(List<Guardado> g) { for (int n = 0; n < 3; n++) Guardado.De(tudo[n], p, g); }
+        public int GrauVisto = -1;
         float ux0, ux1, uy0, uy1;
         /// <summary>Se a última troca de campo mexeu perto da câmara.</summary>
         public bool MudouPerto(Camara m) { float x = Terreno.MmX(m.cx), y = Terreno.MmY(m.cy); return x + m.rx * 2 + 4 > ux0 && x - m.rx * 2 - 4 < ux1 && y + m.ry * 2 + 4 > uy0 && y - m.ry * 2 - 4 < uy1; }
@@ -157,12 +160,13 @@ namespace Formigueiro
             System.Threading.Tasks.Parallel.For(0, nz, j => { for (int i = 0; i < nx; i++) { int m = i - xs.Count + 1; float x = m < 0 ? -xs[-m] : xs[m], z = zs[j], abre = 1 + Math.Max(0, zIni - z) * .0016f; x *= abre; float y = u.t.Altura(x, z) + u.t.Graos(x, z, 0) * .8f - (j == 0 ? .5f : 0), e = h; V3 n = u.NormalChao(x, z, e), c = Cor(u, x, z); int k = (j * nx + i) * 14; float[] V = r.v; V[k] = x; V[k + 1] = y; V[k + 2] = z; V[k + 3] = n.x; V[k + 4] = n.y; V[k + 5] = n.z; V[k + 6] = c.x; V[k + 7] = c.y; V[k + 8] = c.z; V[k + 10] = .85f; V[k + 11] = 3; V[k + 12] = 1; V[k + 13] = 27; } });
             int q = 0; for (int j = 0; j < nz - 1; j++) for (int i = 0; i < nx - 1; i++) { int a = j * nx + i; r.i[q++] = a; r.i[q++] = a + 1; r.i[q++] = a + nx; r.i[q++] = a + 1; r.i[q++] = a + nx + 1; r.i[q++] = a + nx; } r.ni = q; return r.ComoMalha();
         }
+        public int GrauVisto = -1;
         public void Desenhar(Olhar o, bool corte, int nivel, int altura)
         {
             Lote g = corte ? longeCorte : longePerto; if (g != null) g.Por(Pose.Zero, new V3(1, 1, 1), 0); if (corte) return;
             // enquanto o grau pedido não chega, fica o outro, que já estava na tela
             int n = nivel; float mais = -1; for (int i = 0; i < 2 && mais < 1; i++) { int k = i == 0 ? nivel : 1 - nivel, tem = 0; List<int[]> w = Visiveis(o, k); foreach (int[] q in w) { Ladrilho l; if (tudo[k].TryGetValue(Chave(q[0], q[1]), out l) && l.terra != null) tem++; } float parte = w.Count == 0 ? 1 : tem / (float)w.Count; if (parte > mais) { mais = parte; n = k; } }
-            foreach (int[] q in Visiveis(o, n)) { Ladrilho l; if (!tudo[n].TryGetValue(Chave(q[0], q[1]), out l) || l.terra == null) continue; l.terra.Por(Pose.Zero, new V3(1, 1, 1), 0); casc.Desenhar(o, l.pedras, altura); }
+            GrauVisto = n; foreach (int[] q in Visiveis(o, n)) { Ladrilho l; if (!tudo[n].TryGetValue(Chave(q[0], q[1]), out l) || l.terra == null) continue; l.terra.Por(Pose.Zero, new V3(1, 1, 1), 0); casc.Desenhar(o, l.pedras, altura); }
         }
         public void Guardados(List<Guardado> g) { for (int n = 0; n < 2; n++) Guardado.De(tudo[n], p, g); }
     }

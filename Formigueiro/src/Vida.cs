@@ -39,7 +39,7 @@ namespace Formigueiro
             float q = (float)Math.Sqrt(qx * qx + qz * qz); if (q < 1e-4f) q = 1; dx += (qx / q - dx) * .17f; dz += (qz / q - dz) * .17f; q = (float)Math.Sqrt(dx * dx + dz * dz); if (q < .05f) { dx = qx; dz = qz; q = Math.Max(.05f, (float)Math.Sqrt(dx * dx + dz * dz)); } dx /= q; dz /= q; x += dx * v; z = Math.Max(1, Math.Min(Mundo.Prof - 1.5f, z + dz * v)); return false;
         }
         bool AndarFora(Obreira o, float tx, float tz, bool trilha, float chega) { return AndarFora(ref o.x, ref o.y, ref o.dx, ref o.dy, tx, tz, Vel(o), o.faixa, trilha, chega); }
-        const float PortaZ = 4.2f;
+        public const float PortaZ = 4.2f;
         bool Emergir(Obreira o) { if (!Andar(o, mundo.ParaSaida())) return false; o.lugar = Fora; o.y = PortaZ + o.faixa; o.cel = -1; o.dy = 0; return true; }
         bool Entrar(Obreira o) { if (!AndarFora(o, mundo.entrada + .5f, PortaZ, true, 1.7f)) return false; o.lugar = Dentro; int c = -1; for (int x = -6; x <= 6; x++) { int q = Mundo.I(mundo.entrada + x, Mundo.Sup); if (mundo.cel[q] == Mundo.Vao && (c < 0 || Math.Abs(x) < Math.Abs(c % Mundo.L - mundo.entrada))) c = q; } if (c >= 0) o.x = c % Mundo.L + .5f; o.y = Mundo.Sup + .5f; o.cel = -1; o.dy = 1; o.dx = 0; return true; }
 
@@ -209,7 +209,7 @@ namespace Formigueiro
             else if (t <= 1080)
             {
                 int quer = (int)(e.total * Math.Min(1, (t - 430) / 640f)); while (e.total - e.celulas.Count < quer && e.celulas.Count > 0) { int c = e.celulas[0]; e.celulas.RemoveAt(0); mundo.Abrir(c); frente.Clear(); q.ax = c % Mundo.L + .5f; q.ay = c / Mundo.L + .5f; if (s.Chance(.5)) Largar(xe + (s.F() * 2 - 1) * 17, 2 + 9 * s.F()); } if (q.lugar == Fora) { q.lugar = Dentro; q.x = xe; q.y = Mundo.Sup + .5f; q.dy = 1; q.dx = 0; q.cel = -1; }
-                List<int> um = new List<int> { Mundo.I((int)q.ax, (int)q.ay) }; mapaRainha = mapaRainha ?? new Mapa(); mapaRainha.Refazer(mundo, um); int aqui = Mundo.I((int)q.x, (int)q.y); if (mapaRainha.d[aqui] != Mapa.Longe && mapaRainha.d[aqui] > 12) AndarAte(mapaRainha, ref q.x, ref q.y, ref q.px, ref q.py, ref q.cel, ref q.dx, ref q.dy, 0, .33f, 3);
+                List<int> um = new List<int> { Mundo.I((int)q.ax, (int)q.ay) }; mapaRainha = mapaRainha ?? new Mapa(); mapaRainha.Refazer(mundo, um); int aqui = Mundo.I((int)q.x, (int)q.y); if (mapaRainha.d[aqui] != Mapa.Longe && mapaRainha.d[aqui] > 32) AndarAte(mapaRainha, ref q.x, ref q.y, ref q.px, ref q.py, ref q.cel, ref q.dx, ref q.dy, 0, .33f, 3);
             }
             else if (t <= 1160) { if (t == 1090) for (int y = Mundo.Sup; y < Mundo.Sup + 4; y++) for (int x = 0; x < Mundo.L; x++) { int c = Mundo.I(x, y); if (mundo.cel[c] == Mundo.Vao) { mundo.Tapar(c); reparos.Add(c); } } Mapa m = mundo.ParaCamara(0); AndarAte(m, ref q.x, ref q.y, ref q.px, ref q.py, ref q.cel, ref q.dx, ref q.dy, 0, .5f, 3); q.camara = 0; }
             else if (t <= 1700) { if (t == 1161) { q.cel = -1; q.espera = 60; } bool viva = eco.rainhaViva; MoverRainha(1); nivelAbertura = t < 1220 ? 0 : t < 1350 ? .07f * (t - 1220) / 130f : .07f + .33f * (t - 1350) / 350f; if (t == 1700) { eco.Abrir(agora); foreach (Obreira o in eco.gente) { o.nasce = 0; Colocar(o); o.espera = (short)s.N(50); o.x = o.x * .5f + (q.x + (s.F() - .5f) * 14) * .5f; int c = Perto(o.x, o.y, null); o.x = c % Mundo.L + .5f; o.y = c / Mundo.L + .5f; } } }
