@@ -35,6 +35,15 @@ Sempre nível 2:
 
 Na revisão do nível 2, outra ferramenta ou outro modelo, em sessão nova, lê o PR e comenta nele, sem alterar código. O autor responde a cada ponto: corrige ou recusa com motivo. Uma rodada basta; o que ficar sem acordo, o responsável decide.
 
+### Quando o pedido for "revise"
+
+Vale também para "continue a revisão". Não pergunte qual é o PR nem o foco: o repositório diz.
+
+1. Ache o PR com `gh pr list`. Se houver mais de um aberto, siga o que o `STATE.md` aponta como próximo passo. Se não houver nenhum, avise e pare.
+2. Se foi a sua ferramenta com o seu modelo que escreveu o PR, avise e pare: ninguém revisa o próprio trabalho.
+3. Leia a descrição, os comentários que já existem e `git diff origin/main...origin/<branch>`. Não altere arquivos, não faça commit nem troque de branch, e não abra nem instale protetor.
+4. Publique um único comentário no PR, em português, assinado com a ferramenta e o modelo. Cada achado traz gravidade (crítico, importante ou menor), arquivo e linha, como o erro acontece e a correção sugerida. Separe o que foi confirmado no código do que é suspeita. Se nada grave aparecer, diga isso.
+
 ## Git e como desfazer
 
 - A `main` nunca é reescrita: nada de `push --force`, nem de `rebase` ou `--amend` do que já foi enviado. O GitHub e o hook `pre-push` bloqueiam. Não contorne as travas com `--no-verify`.
