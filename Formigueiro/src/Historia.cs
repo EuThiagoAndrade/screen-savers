@@ -27,7 +27,7 @@ namespace Formigueiro
     {
         public static string Arquivo(int numero) { return Cofre.Arq("historia-" + numero + ".dat"); }
         public int numero; public string nome = ""; public long semente; public DateTime fundada; public Mundo inicial; public readonly List<Registro> dias = new List<Registro>();
-        long fimBom;
+        long fimBom; bool sobra;   // sobra: depois do último dia inteiro há bytes que não deu para ler
 
         static byte[] Espremer(Action<Fita> a) { MemoryStream m = new MemoryStream(); using (DeflateStream z = new DeflateStream(m, CompressionLevel.Optimal, true)) { MemoryStream t = new MemoryStream(); Fita f = new Fita(t, false); a(f); f.Fechar(); t.Position = 0; t.CopyTo(z); } return m.ToArray(); }
         static void Soltar(byte[] v, Action<Fita> a) { using (DeflateStream z = new DeflateStream(new MemoryStream(v), CompressionMode.Decompress)) { MemoryStream t = new MemoryStream(); z.CopyTo(t); t.Position = 0; a(new Fita(t, true)); } }
@@ -37,19 +37,22 @@ namespace Formigueiro
         static int Cheio(Stream s, byte[] v) { int n = 0, k; while (n < v.Length && (k = s.Read(v, n, v.Length - n)) > 0) n += k; return n; }
 
         void Capa(Fita f) { f.V(ref numero); f.V(ref nome); f.V(ref semente); f.V(ref fundada); if (f.lendo) inicial = new Mundo(); inicial.Passar(f); }
-        /// <summary>Começa o diário de uma colônia nova, com o terreno ainda intacto.</summary>
+        /// <summary>Começa o diário de uma colônia nova, com o terreno ainda intacto. Se já houver um arquivo com esse número, ele é guardado com outro nome.</summary>
         public static Historia Nova(Colonia c)
         {
-            Historia h = new Historia { numero = c.numero, nome = c.nome, semente = c.semente, fundada = c.fundada, inicial = c.mundo }; Directory.CreateDirectory(Cofre.Pasta); string a = Arquivo(c.numero); byte[] v = Espremer(h.Capa); using (FileStream s = File.Create(a)) Bloco(s, v); h.fimBom = v.Length + 8; Soltar(v, h.Capa); return h;
+            Historia h = new Historia { numero = c.numero, nome = c.nome, semente = c.semente, fundada = c.fundada, inicial = c.mundo }; Directory.CreateDirectory(Cofre.Pasta); string a = Arquivo(c.numero); byte[] v = Espremer(h.Capa); if (File.Exists(a)) File.Move(a, Cofre.Vaga(a, "guardada")); using (FileStream s = new FileStream(a, FileMode.CreateNew, FileAccess.Write)) Bloco(s, v); h.fimBom = v.Length + 8; Soltar(v, h.Capa); return h;
         }
-        /// <summary>Lê o diário até onde estiver inteiro.</summary>
-        public static Historia Ler(int numero)
+        public static Historia Ler(int numero) { bool preso; return Ler(numero, out preso); }
+        /// <summary>Lê o diário até onde estiver inteiro. preso: o arquivo existe, mas não deu para ler agora; não é hora de começar outro.</summary>
+        public static Historia Ler(int numero, out bool preso)
         {
-            string a = Arquivo(numero); if (!File.Exists(a)) return null; try { using (FileStream s = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { byte[] v = Bloco(s); if (v == null) return null; Historia h = new Historia(); Soltar(v, h.Capa); h.fimBom = s.Position; while ((v = Bloco(s)) != null) { Registro r = new Registro(); Soltar(v, r.Passar); h.dias.Add(r); h.fimBom = s.Position; } return h; } } catch (Exception e) { Cofre.Anotar(e); return null; }
+            preso = false; string a = Arquivo(numero); if (!File.Exists(a)) return null; byte[] tudo; try { tudo = Cofre.Ler(a); } catch (Exception e) { Cofre.Anotar(e); preso = true; return null; }
+            try { using (MemoryStream s = new MemoryStream(tudo)) { byte[] v = Bloco(s); if (v == null) return null; Historia h = new Historia(); Soltar(v, h.Capa); h.fimBom = s.Position; while ((v = Bloco(s)) != null) { Registro r = new Registro(); Soltar(v, r.Passar); h.dias.Add(r); h.fimBom = s.Position; } h.sobra = h.fimBom < tudo.Length; return h; } } catch (Exception e) { Cofre.Anotar(e); return null; }
         }
         /// <summary>Acrescenta o dia que terminou. Se a colônia voltou de uma cópia mais antiga, os registros do futuro que não aconteceu saem.</summary>
         public void Anotar(Colonia c, DateTime q)
         {
+            if (sobra) { File.Copy(Arquivo(numero), Cofre.Vaga(Arquivo(numero), "guardada")); sobra = false; }   // o que vem depois do estrago seria cortado
             int m = 0; foreach (Registro r in dias) if (r.dia < c.eco.dia) m += r.marcos.Count; if (dias.Count > 0 && dias[dias.Count - 1].dia >= c.eco.dia) Refazer(dias.Where(r => r.dia < c.eco.dia).ToList()); m = dias.Sum(r => r.marcos.Count); Registro n = new Registro(c, q, Math.Min(m, c.eco.marcos.Count)); c.mundo.doDia.Clear(); byte[] v = Espremer(n.Passar);
             using (FileStream s = new FileStream(Arquivo(numero), FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read)) { s.SetLength(fimBom); s.Position = fimBom; Bloco(s, v); s.Flush(true); fimBom = s.Position; } dias.Add(n);
         }

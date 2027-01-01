@@ -41,7 +41,7 @@ namespace Formigueiro
         public static int UltimoGrau() { try { int g; return File.Exists(ArqVideo) && int.TryParse(File.ReadAllText(ArqVideo).Split(' ')[0], out g) && g >= 0 && g <= 3 ? g : 0; } catch (Exception) { return 0; } }
         int Lembrado() { try { if (File.Exists(ArqVideo) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(ArqVideo)).TotalDays < 30) { string[] q = File.ReadAllText(ArqVideo).Split(' '); int g; if (q.Length == 2 && q[1] == w + "x" + h && int.TryParse(q[0], out g) && g >= 0 && g <= 3) return g; } } catch (Exception) { } return 0; }
         void Lembrar(int g) { if (previa || g == Lembrado() && File.Exists(ArqVideo)) return; try { Directory.CreateDirectory(Cofre.Pasta); File.WriteAllText(ArqVideo, g + " " + w + "x" + h); } catch (Exception) { } }
-        void Refazer() { if (sala != null) { try { sala.Dispose(); } catch (Exception e) { Cofre.Anotar(e); } sala = null; } Criar(); if (fim == Fim.Entrando || fim == Fim.Passando || fim == Fim.Saindo) { fim = Fim.Esperando; aposFim = esperaDoFim - 5; } }
+        void Refazer() { m.pausado = false; if (sala != null) { try { sala.Dispose(); } catch (Exception e) { Cofre.Anotar(e); } sala = null; } Criar(); if (fim == Fim.Entrando || fim == Fim.Passando || fim == Fim.Saindo) { fim = Fim.Esperando; aposFim = esperaDoFim - 5; } }
         public void Redimensionar(int nw, int nh) { if (nw < 8 || nh < 8) return; w = nw; h = nh; sala.Redimensionar(w, h); }
 
         /// <summary>No limite, com a tela já preta: não há o que desenhar.</summary>
@@ -49,7 +49,7 @@ namespace Formigueiro
         /// <summary>Uma volta: o tempo que passou anda na colônia e vai para a tela.</summary>
         public void Quadro(double dt)
         {
-            if (dt < 0) dt = 0; Stopwatch s = Stopwatch.StartNew(); vivo += dt; desdeQueda += dt; if (previa) Ensaiar(dt); else m.Avancar(dt); if (m.noLimite && pref.aoLimite != AoLimite.Parado) sala.Apagar(true);
+            if (dt < 0) dt = 0; Stopwatch s = Stopwatch.StartNew(); vivo += dt; desdeQueda += dt; if (previa) Ensaiar(dt); else m.Avancar(dt); if (m.presa && m.Reabrir(pref, dt)) { m.pausado = true; if (m.aviso != null) sala.Dizer(new[] { m.aviso }, 10); sala.Trocar(m.c, delegate { m.pausado = false; }); } if (m.noLimite && pref.aoLimite != AoLimite.Parado) sala.Apagar(true);
             try { Encerramento(dt); if (vivo > 1.2 && resumoMostrado == null && !previa) Cumprimentar(); sala.Quadro((float)Math.Min(dt, .1), previa ? fracao : m.Fracao); }
             catch (FalhaVideo e) { Caiu(e); return; }
             catch (Exception e) { if (sala.g.perdida) { Caiu(e); return; } if (++erros > 5) throw; Cofre.Anotar(e); return; }
@@ -64,7 +64,7 @@ namespace Formigueiro
         // ==================================================================== o fim de uma colônia
         void Encerramento(double dt)
         {
-            if (previa || m.noLimite) return; if (fim == Fim.Nada && m.c.encerrada && !m.c.retrospectiva) { fim = Fim.Esperando; aposFim = 0; }
+            if (previa || m.noLimite || m.presa || m.pausado) return; if (fim == Fim.Nada && m.c.encerrada && !m.c.retrospectiva) { fim = Fim.Esperando; aposFim = 0; }
             if (fim == Fim.Esperando) { aposFim += dt; if (aposFim < esperaDoFim) return; if (m.h == null || m.h.dias.Count < 2) { Visto(); return; } Passado p; try { p = new Passado(m.h); } catch (Exception e) { Cofre.Anotar(e); Visto(); return; } fim = Fim.Entrando; sala.Trocar(p.v, delegate { sala.passado = p; fim = Fim.Passando; }); }
             else if (fim == Fim.Passando && sala.passado.Acabou) { aposFim += dt; if (aposFim < esperaDoFim + 5) return; fim = Fim.Saindo; sala.Dizer(null, 0); sala.passado = null; sala.Trocar(m.c, Visto); }
         }

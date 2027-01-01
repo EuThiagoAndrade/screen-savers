@@ -61,7 +61,7 @@ Aberto com dois cliques, sem instalar: 3 minutos e depois 6. Memória média de 
 
 Em 01/01 o responsável inverteu a ordem: primeiro a revisão, depois o teste longo, que assim já roda com o que a revisão corrigir.
 
-1. **Revisão do PR por outra IA.** Basta pedir "revise" em outra ferramenta, em sessão nova: o `AGENTS.md` explica o resto. O PR nº 1, da branch `formigueiro` para a `main` é nível 2 (`AGENTS.md`) e fica como rascunho até o teste abaixo passar. O autor responde a cada ponto.
+1. **Revisão do PR nº 1 por outra IA: feita em 01/01, pelo Codex (GPT-6).** Quatro achados, todos aceitos e corrigidos: diário íntegro que podia ser apagado, arquivo bloqueado tratado como estragado, trava solta antes da última gravação e falha do atalho sem aviso. As correções vieram depois da revisão, então o Codex não as viu. O PR fica como rascunho até o teste abaixo passar.
 2. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas), em casa ou, no trabalho, só com a liberação da TI:** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir os picos de memória antes de publicar.
 3. **Merge na `main`,** com a verificação passando no GitHub e a aprovação do responsável. As regras novas entram nesse mesmo PR. Antes, atualizar a situação do Formigueiro no `README.md`. Depois, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
 4. **No computador do trabalho:** `git pull` antes de continuar. As travas do Git já estão ligadas nos dois.

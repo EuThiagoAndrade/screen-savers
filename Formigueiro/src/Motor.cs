@@ -12,6 +12,8 @@ namespace Formigueiro
         public int ritmo = 1; public bool semAranha;
         /// <summary>Só a primeira instância em tela cheia grava. As outras, a prévia, as configurações e o Visitar apenas leem.</summary>
         public bool escreve;
+        /// <summary>Outro programa segura o arquivo da colônia. Até ele soltar, a colônia fica parada e nada é gravado.</summary>
+        public bool presa; bool dona; double tentou;
         /// <summary>Quanto falta para o próximo passo, de 0 a 1. Serve para o desenho deslizar entre dois passos.</summary>
         public float Fracao { get { return (float)Math.Min(1, acumulado / Passo); } }
 
@@ -19,10 +21,17 @@ namespace Formigueiro
         /// <summary>Abre a colônia salva, ou funda uma. Se a anterior já terminou e a retrospectiva foi vista, pousa outra rainha.</summary>
         public static Motor Abrir(Preferencias p, Func<DateTime> relogio, bool podeGravar)
         {
-            Motor m = new Motor { relogio = relogio, ritmo = p.ritmo, semAranha = p.aranha == OpAranha.Sem, limite = p.limiteHoras * 3600.0 }; m.escreve = podeGravar && Cofre.Tomar(); Colonia c = null; try { c = Cofre.Abrir(m.escreve, out m.aviso); } catch (VersaoNova e) { m.escreve = false; m.aviso = e.Message + " Atualize o programa para continuar a história."; }
-            if (c != null && c.encerrada && c.retrospectiva && m.escreve) { Cofre.Registrar(c, relogio(), "a rainha morreu"); c = null; }
-            bool nova = c == null; if (nova) c = NovaColonia(p.nome, relogio()); m.c = c; if (p.nome != "") c.nome = p.nome; if (m.escreve) { try { m.h = nova ? null : Historia.Ler(c.numero); if (m.h == null || m.h.semente != c.semente) m.h = Historia.Nova(c); if (nova) Cofre.Gravar(Cofre.Empacotar(c)); } catch (Exception e) { Cofre.Anotar(e); } } else m.h = nova ? null : Historia.Ler(c.numero); m.Ligar(); return m;
+            Motor m = new Motor { relogio = relogio, ritmo = p.ritmo, semAranha = p.aranha == OpAranha.Sem, limite = p.limiteHoras * 3600.0 }; m.dona = podeGravar && Cofre.Tomar(); m.Carregar(p); return m;
         }
+        void Carregar(Preferencias p)
+        {
+            Motor m = this; m.escreve = dona; m.presa = false; bool incerto = false; Colonia c = null; try { c = Cofre.Abrir(m.escreve, out m.aviso, out incerto); } catch (VersaoNova e) { m.escreve = false; m.aviso = e.Message + " Atualize o programa para continuar a história."; }
+            if (incerto && dona) { m.escreve = false; m.presa = true; m.aviso += " A colônia fica parada até ele terminar."; }
+            if (c != null && c.encerrada && c.retrospectiva && m.escreve) { Cofre.Registrar(c, relogio(), "a rainha morreu"); c = null; }
+            bool nova = c == null; if (nova) c = NovaColonia(p.nome, relogio()); m.c = c; if (p.nome != "") c.nome = p.nome; bool preso = false; m.h = nova ? null : Historia.Ler(c.numero, out preso); if (m.escreve) { if (nova) try { Cofre.Gravar(Cofre.Empacotar(c)); } catch (Exception e) { Cofre.Anotar(e); } if (!preso && (m.h == null || m.h.semente != c.semente)) try { m.h = null; m.h = Historia.Nova(c); } catch (Exception e) { Cofre.Anotar(e); } } m.Ligar();
+        }
+        /// <summary>Com o arquivo preso, tenta de novo a cada 5 segundos. Verdadeiro quando a colônia de verdade entrou no lugar da cópia.</summary>
+        public bool Reabrir(Preferencias p, double dt) { if (!presa || (tentou += dt) < 5) return false; tentou = 0; if (!Cofre.Legivel()) return false; Carregar(p); return !presa; }
         void Ligar() { abrindo = c.abertura >= 0; c.aoFecharDia = delegate(Colonia x, DateTime q) { if (h != null && escreve) try { h.Anotar(x, q); } catch (Exception e) { Cofre.Anotar(e); } desdeGravacao = EntreGravacoes; }; c.aoMarcar = delegate(Colonia x) { desdeGravacao = Math.Max(desdeGravacao, EntreGravacoes - 50); }; }
 
         /// <summary>Avança conforme o tempo que passou na tela. Um atraso grande, como o da suspensão do PC, conta no máximo 250 ms.</summary>
@@ -38,21 +47,22 @@ namespace Formigueiro
         }
 
         // ---- gravação: os bytes saem na hora, entre dois passos; comprimir e escrever fica para outra linha de execução
-        readonly object fila = new object(); byte[] espera; bool gravando; readonly ManualResetEvent livre = new ManualResetEvent(true);
+        readonly object fila = new object(); byte[] espera; bool gravando; readonly ManualResetEvent livre = new ManualResetEvent(true); bool soltarDepois; public int paciencia = 20000;
         public Exception falha;
         public void GravarDepois()
         {
-            if (!escreve) return; byte[] cru = Cru(c); lock (fila) { espera = cru; if (gravando) return; gravando = true; livre.Reset(); } ThreadPool.QueueUserWorkItem(delegate { while (true) { byte[] v; lock (fila) { v = espera; espera = null; if (v == null) { gravando = false; livre.Set(); return; } } try { Cofre.Gravar(Cofre.Fechar(v)); falha = null; } catch (Exception e) { falha = e; Cofre.Anotar(e); } } });
+            if (!escreve) return; byte[] cru = Cru(c); lock (fila) { espera = cru; if (gravando) return; gravando = true; livre.Reset(); } ThreadPool.QueueUserWorkItem(delegate { while (true) { byte[] v; lock (fila) { v = espera; espera = null; if (v == null) { gravando = false; if (soltarDepois) { soltarDepois = false; Cofre.Soltar(); } livre.Set(); return; } } try { Cofre.Gravar(Cofre.Fechar(v)); falha = null; } catch (Exception e) { falha = e; Cofre.Anotar(e); } } });
         }
-        /// <summary>Grava e só volta quando estiver no disco.</summary>
-        public void GravarJa() { if (!escreve) return; desdeGravacao = 0; GravarDepois(); livre.WaitOne(20000); }
+        /// <summary>Grava e só volta quando estiver no disco, ou depois de 20 segundos.</summary>
+        public void GravarJa() { if (!escreve) return; desdeGravacao = 0; GravarDepois(); livre.WaitOne(paciencia); }
         public static byte[] Cru(Colonia c) { MemoryStream m = new MemoryStream(1 << 20); Fita f = new Fita(m, false) { versao = Colonia.Versao }; c.Passar(f); f.Fechar(); return m.ToArray(); }
-        public void Encerrar() { GravarJa(); if (escreve) Cofre.Soltar(); escreve = false; }
+        /// <summary>Se a última gravação ainda estiver em andamento, quem solta a trava é ela, ao terminar: antes disso, outra instância escreveria por cima.</summary>
+        public void Encerrar() { GravarJa(); escreve = false; if (!dona) return; dona = false; lock (fila) { if (gravando) soltarDepois = true; else Cofre.Soltar(); } }
 
         /// <summary>Guarda a colônia atual no Livro e deixa outra pronta para a próxima sessão. Preferências ficam como estão.</summary>
         public static bool Recomecar(Preferencias p, DateTime agora)
         {
-            if (!Cofre.Tomar()) return false; try { string av; Colonia c = Cofre.Abrir(true, out av); if (c != null) Cofre.Registrar(c, agora, c.encerrada ? "a rainha morreu" : "recomeçada"); Colonia n = NovaColonia(p.nome, agora); Historia.Nova(n); Cofre.Gravar(Cofre.Empacotar(n)); foreach (string a in new[] { "colonia.ant", "colonia-dia1.dat", "colonia-dia2.dat", "colonia-dia3.dat" }) if (File.Exists(Cofre.Arq(a))) File.Delete(Cofre.Arq(a)); return true; } finally { Cofre.Soltar(); }
+            if (!Cofre.Tomar()) return false; try { string av; bool incerto; Colonia c = Cofre.Abrir(true, out av, out incerto); if (incerto) throw new IOException(av); if (c != null) Cofre.Registrar(c, agora, c.encerrada ? "a rainha morreu" : "recomeçada"); Colonia n = NovaColonia(p.nome, agora); Historia.Nova(n); Cofre.Gravar(Cofre.Empacotar(n)); foreach (string a in new[] { "colonia.ant", "colonia-dia1.dat", "colonia-dia2.dat", "colonia-dia3.dat" }) if (File.Exists(Cofre.Arq(a))) File.Delete(Cofre.Arq(a)); return true; } finally { Cofre.Soltar(); }
         }
     }
 }

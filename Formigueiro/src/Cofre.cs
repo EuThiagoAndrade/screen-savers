@@ -47,17 +47,28 @@ namespace Formigueiro
             try { string d1 = Arq("colonia-dia1.dat"); if (File.Exists(d1) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(d1)).TotalHours < 24) return; string d2 = Arq("colonia-dia2.dat"), d3 = Arq("colonia-dia3.dat"); if (File.Exists(d2)) File.Copy(d2, d3, true); if (File.Exists(d1)) File.Copy(d1, d2, true); File.Copy(Principal, d1, true); File.SetLastWriteTimeUtc(d1, DateTime.UtcNow); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         /// <summary>Abre a colônia salva. Se o arquivo principal estiver estragado, usa a cópia mais nova que servir e guarda o ruim com outro nome.</summary>
-        public static Colonia Abrir(bool podeRenomear, out string aviso)
+        public static Colonia Abrir(bool podeRenomear, out string aviso) { bool incerto; return Abrir(podeRenomear, out aviso, out incerto); }
+        /// <summary>incerto: um arquivo mais novo existe, mas outro programa não deixou ler. A cópia devolvida serve para olhar; gravar por cima apagaria o que há de mais recente.</summary>
+        public static Colonia Abrir(bool podeRenomear, out string aviso, out bool incerto)
         {
-            aviso = null; List<string> ruins = new List<string>(); foreach (string n in new[] { "colonia.dat", "colonia.ant", "colonia-dia1.dat", "colonia-dia2.dat", "colonia-dia3.dat" })
+            aviso = null; incerto = false; List<string> ruins = new List<string>(); foreach (string n in Copias)
             {
-                string a = Arq(n); if (!File.Exists(a)) continue; try { Colonia c = Desempacotar(Ler(a)); if (ruins.Count > 0) { aviso = "O arquivo da colônia estava estragado. Recuperei a cópia de " + File.GetLastWriteTime(a).ToString("dd/MM/yyyy HH:mm") + "."; if (podeRenomear) foreach (string r in ruins) Encostar(r); } return c; }
+                string a = Arq(n); if (!File.Exists(a)) continue; byte[] v; try { v = Ler(a); } catch (FileNotFoundException) { continue; } catch (Exception e) { if (Defeito(e)) ruins.Add(a); else { Anotar(e); incerto = true; } continue; }
+                try { Colonia c = Desempacotar(v); if (incerto) aviso = Ocupado + " Esta é a cópia de " + File.GetLastWriteTime(a).ToString("dd/MM/yyyy HH:mm") + "."; else if (ruins.Count > 0) { aviso = "O arquivo da colônia estava estragado. Recuperei a cópia de " + File.GetLastWriteTime(a).ToString("dd/MM/yyyy HH:mm") + "."; if (podeRenomear) foreach (string r in ruins) Encostar(r); } return c; }
                 catch (VersaoNova) { throw; } catch (Exception) { ruins.Add(a); }
             }
-            if (ruins.Count > 0) { aviso = "Nenhuma cópia da colônia pôde ser lida. Os arquivos foram guardados na pasta de dados."; if (podeRenomear) foreach (string r in ruins) Encostar(r); } return null;
+            if (incerto) aviso = Ocupado; else if (ruins.Count > 0) { aviso = "Nenhuma cópia da colônia pôde ser lida. Os arquivos foram guardados na pasta de dados."; if (podeRenomear) foreach (string r in ruins) Encostar(r); } return null;
         }
-        static byte[] Ler(string a) { for (int i = 0; ; i++) { try { using (FileStream s = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { byte[] v = new byte[s.Length]; int n = 0, k; while (n < v.Length && (k = s.Read(v, n, v.Length - n)) > 0) n += k; return v; } } catch (IOException) { if (i >= 6) throw; System.Threading.Thread.Sleep(60); } } }
-        static void Encostar(string a) { try { if (!File.Exists(a)) return; string b = Path.Combine(Path.GetDirectoryName(a), Path.GetFileNameWithoutExtension(a) + "-estragado-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".dat"); File.Move(a, b); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        static readonly string[] Copias = { "colonia.dat", "colonia.ant", "colonia-dia1.dat", "colonia-dia2.dat", "colonia-dia3.dat" };
+        const string Ocupado = "Outro programa está usando o arquivo da colônia.";
+        /// <summary>Setor ruim ou arquivo corrompido no próprio disco: esperar não resolve, é estrago mesmo.</summary>
+        static bool Defeito(Exception e) { int h = e.HResult & 0xFFFF; return e is IOException && (h == 23 || h == 1392); }
+        /// <summary>Verdadeiro quando o arquivo mais novo da colônia já pode ser lido.</summary>
+        public static bool Legivel() { foreach (string n in Copias) { string a = Arq(n); if (!File.Exists(a)) continue; try { using (new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) return true; } catch (FileNotFoundException) { } catch (IOException e) { if (!Defeito(e)) return false; } catch (UnauthorizedAccessException) { return false; } } return true; }
+        public static byte[] Ler(string a) { for (int i = 0; ; i++) { try { using (FileStream s = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { byte[] v = new byte[s.Length]; int n = 0, k; while (n < v.Length && (k = s.Read(v, n, v.Length - n)) > 0) n += k; if (n < v.Length) throw new IOException("leitura incompleta"); return v; } } catch (FileNotFoundException) { throw; } catch (IOException) { if (i >= 6) throw; System.Threading.Thread.Sleep(60); } catch (UnauthorizedAccessException) { if (i >= 6) throw; System.Threading.Thread.Sleep(60); } } }
+        /// <summary>Um nome livre ao lado do arquivo, para guardar o antigo sem cobrir nada.</summary>
+        public static string Vaga(string a, string motivo) { string b = Path.Combine(Path.GetDirectoryName(a), Path.GetFileNameWithoutExtension(a) + "-" + motivo + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)); for (int i = 1; ; i++) { string c = b + (i > 1 ? "-" + i : "") + ".dat"; if (!File.Exists(c)) return c; } }
+        static void Encostar(string a) { try { if (File.Exists(a)) File.Move(a, Vaga(a, "estragado")); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
 
         // ---- um só escritor
         static FileStream trava; public static bool Dono { get { return trava != null; } }
@@ -78,6 +89,7 @@ namespace Formigueiro
             List<Pagina> l = Livro(); if (l.Any(p => p.numero == c.numero)) return; Directory.CreateDirectory(Pasta); File.AppendAllText(Arq("livro.txt"), string.Join("|", new[] { c.numero.ToString(), (c.nome ?? "").Replace('|', ' '), c.fundada.ToString("yyyy-MM-dd"), fim.ToString("yyyy-MM-dd"), c.eco.dia.ToString(), c.eco.picoPop.ToString(), c.eco.revoadas.ToString(), causa }) + "\r\n", Encoding.UTF8);
             for (int n = c.numero - 3; n > 0; n--) { string a = Historia.Arquivo(n); if (!File.Exists(a)) break; File.Delete(a); }
         }
-        public static int ProximoNumero() { List<Pagina> l = Livro(); return l.Count == 0 ? 1 : l.Max(p => p.numero) + 1; }
+        /// <summary>O primeiro número que nem o Livro nem um diário na pasta usam. Com o Livro vazio, o diário de uma colônia perdida ainda guarda o lugar dela.</summary>
+        public static int ProximoNumero() { int m = 0, n; foreach (Pagina p in Livro()) m = Math.Max(m, p.numero); if (Directory.Exists(Pasta)) foreach (string a in Directory.GetFiles(Pasta, "historia-*.dat")) if (int.TryParse(Path.GetFileNameWithoutExtension(a).Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out n)) m = Math.Max(m, n); return m + 1; }
     }
 }

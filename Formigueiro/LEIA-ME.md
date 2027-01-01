@@ -72,11 +72,12 @@ Na tomada, o protetor mantém a tela ligada por até 8 horas. Depois a colônia 
 
 A colônia, as preferências e o Livro ficam em `%LOCALAPPDATA%\FormigueiroDados`. Com o protetor fechado, copie essa pasta para o mesmo lugar no outro computador. Cada usuário do Windows tem a sua.
 
-O programa grava a cada 5 minutos e guarda cópias dos últimos dias. Se o arquivo principal estragar, ele usa a cópia mais nova que estiver inteira.
+O programa grava a cada 5 minutos e guarda cópias dos últimos dias. Se o arquivo principal estragar, ele usa a cópia mais nova que estiver inteira. O arquivo estragado não é apagado: fica na mesma pasta, com `estragado` ou `guardada` no nome.
 
 ## Se algo não funcionar
 
 - **Imagem lenta ou ventoinha alta:** em **Configurações**, troque a **Qualidade** para **Econômica**. No automático, o programa já faz isso sozinho quando a placa de vídeo não acompanha.
+- **"Outro programa está usando o arquivo da colônia":** um antivírus ou programa de cópia pode segurar o arquivo por um tempo. A colônia fica parada, sem gravar nada, e volta sozinha quando ele for solto.
 - **O protetor não abriu ou fechou sozinho:** o motivo fica em `%LOCALAPPDATA%\FormigueiroDados\erros.txt`.
 - **A colônia não cresce:** o Windows usa um protetor de tela por vez. Se outro estiver escolhido, ela espera.
 
