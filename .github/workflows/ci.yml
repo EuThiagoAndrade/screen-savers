@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  protetores:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: gerar os protetores e rodar os testes sem janela
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verificar.ps1
+
+  segredos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # O gitleaks pula o que o Git trata como binário, como texto em UTF-16. Este `textconv` tira os bytes nulos.
+      - name: git mostra texto em UTF-16 ao gitleaks
+        run: |
+          printf '%s\n' '* diff=semnulo' '*.png -diff' '*.jpg -diff' '*.jpeg -diff' '*.ico -diff' \
+            > "$(git rev-parse --git-path info/attributes)"
+          git config --global diff.semnulo.textconv "LC_ALL=C sed 's/\x00//g' --"
+      - name: gitleaks em todo o histórico
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 .
