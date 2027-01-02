@@ -106,6 +106,10 @@ namespace Formigueiro
         {
             Preferencias p = new Preferencias(); using (Sala s = new Sala(IntPtr.Zero, 1280, 720, c, p, true, 0)) { Lugar l = p.Lugar; DateTime d = DateTime.UtcNow.Date; for (int i = 0; i < 24; i++) if (Ceu.Em(d.AddHours(i), l.lat, l.lon).solAlt > .8) { s.Relogio = d.AddHours(i); break; } s.Astros(); s.livre = Diretor.Largo(s.Asp, 0); s.pal.Preparar(s.livre.Value, true); s.of.Terminar(); for (int i = 0; i < 3; i++) { s.Quadro(.1f, 1); s.of.Terminar(); } s.Quadro(.1f, 1); s.Gravar(arq); }
         }
+        /// <summary>O lugar inteiro parado, com a luz de agora. O tamanho da imagem acompanha a qualidade; quem mostra, estica.</summary>
+        public System.Drawing.Bitmap Paisagem(float luz, DateTime? quando) { Relogio = quando; Astros(); livre = Diretor.Largo(Asp, 0); pal.Preparar(livre.Value, true); of.Terminar(); for (int i = 0; i < 3; i++) { Quadro(.1f, 1); of.Terminar(); } Quadro(.1f, 1); p.Mostrar(false, 0, 0, luz, 0, 1, 0, 0); return p.Foto(); }
+        /// <summary>Quanto do brilho se vê agora: à noite a tela escurece aos poucos.</summary>
+        public float Brilho { get { return brilho; } }
         public void Dispose() { of.Dispose(); foreach (Gpu.Vidro v in espelhos) v.Dispose(); p.Dispose(); g.Dispose(); }
     }
 }

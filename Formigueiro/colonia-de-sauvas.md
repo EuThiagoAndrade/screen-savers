@@ -214,9 +214,9 @@ Nas primeiras semanas só há naníticas, operárias miúdas que fazem de tudo. 
 Toda colônia começa com uma cena de cerca de 3 minutos, que também serve de fundação:
 
 1. A tanajura chega voando, pousa e arranca as asas.
-2. Cava o poço e a primeira câmara, e fecha a entrada atrás de si.
+2. Cava o poço e a primeira câmara. Na natureza ela fecha a entrada atrás de si; aqui a boca fica aberta, por decisão do responsável em 02/01/2027, porque na tela parecia defeito.
 3. No escuro, cospe o pedacinho de fungo que trouxe e põe os primeiros ovos.
-4. Uma passagem de tempo suave. Doze naníticas nascem e abrem a saída.
+4. Uma passagem de tempo suave. Doze naníticas nascem e saem.
 
 A idade começa a contar **quando o ninho se abre**. A passagem de tempo da abertura é a única exceção narrativa ao relógio. Se o screensaver fechar no meio, a cena continua de onde parou.
 
@@ -316,7 +316,7 @@ O lugar principal da recompensa é o modo Visitar.
 - **Saída:** tecla, clique, roda, toque ou movimento acima de 10 pixels, ignorando o primeiro segundo. A janela some em até 200 ms e só depois o estado é gravado.
 - **Bloqueio por senha:** quem cuida é o Windows. O programa não interfere.
 - **Prévia:** só lê o estado. Sem colônia salva, mostra uma cena de demonstração.
-- **Vários monitores:** a colônia fica no monitor escolhido. Os outros ficam pretos ou espelham, conforme a configuração.
+- **Vários monitores:** a colônia fica no monitor escolhido. Os outros ficam pretos, espelham ou continuam a terra, conforme a configuração. A terra é uma paisagem parada, sem ninho, refeita a cada 10 minutos com a luz da hora.
 - **Formatos de tela:** o mundo tem tamanho fixo. Em tela larga, o que sobra vira paisagem decorativa. **Em tela em pé, o plano aberto usa a altura inteira e passeia na horizontal.** Trocar de monitor nunca altera a colônia.
 - **Um protetor por vez:** o Windows só mantém um screensaver ativo. A colônia avança apenas enquanto o Formigueiro for o escolhido, e espera se a pessoa trocar.
 
@@ -348,7 +348,7 @@ Uma janela simples, no estilo do "Eu Te Dou a Lua", em quatro grupos. No topo, u
 | | Limite por sessão | 2 h, 4 h, 8 h, 12 h, Sem limite | 8 h |
 | | Ao atingir o limite | Tela preta, Desligar o monitor, Mostrar com o tempo parado | Tela preta |
 | | Mostrar a colônia em | Monitor principal ou outro da lista | Principal |
-| | Outros monitores | Apagar, Espelhar | Apagar |
+| | Outros monitores | Apagar, Espelhar, Continuar a terra | Apagar |
 | **Lugar** | Cidade | Capitais brasileiras ou latitude e longitude | Pelo fuso do Windows |
 
 Botões: **Visitar a colônia** e **Recomeçar colônia**, este com confirmação e com a colônia atual guardada no Livro.

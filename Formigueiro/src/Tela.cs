@@ -19,6 +19,20 @@ namespace Formigueiro
         public Janela(Rectangle area, bool discreta) { this.area = area; this.discreta = discreta; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; BackColor = Color.Black; Text = "Formigueiro"; Bounds = area; SetStyle(ControlStyles.Opaque, false); KeyPreview = true; }
         protected override bool ShowWithoutActivation { get { return discreta; } }
         protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= discreta ? 0x08000080 : 0x88; return p; } }
+        Bitmap paisagem, chegando; float quanto; System.Windows.Forms.Timer fusao;
+        /// <summary>Põe uma imagem parada na janela, surgindo aos poucos. Nula: volta ao preto.</summary>
+        public void Paisagem(Bitmap b)
+        {
+            if (IsDisposed) { if (b != null) b.Dispose(); return; } if (b == null) { Assentar(); if (paisagem != null) paisagem.Dispose(); paisagem = null; Invalidate(); return; }
+            Assentar(); chegando = b; quanto = 0; DoubleBuffered = true; if (fusao == null) { fusao = new System.Windows.Forms.Timer { Interval = 50 }; fusao.Tick += delegate { quanto += .04f; if (quanto >= 1) Assentar(); Invalidate(); }; } fusao.Start();
+        }
+        void Assentar() { if (fusao != null) fusao.Stop(); if (chegando == null) return; if (paisagem != null) paisagem.Dispose(); paisagem = chegando; chegando = null; }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e); Rectangle r = ClientRectangle; if (paisagem != null) e.Graphics.DrawImage(paisagem, r); if (chegando == null) return;
+            using (System.Drawing.Imaging.ImageAttributes a = new System.Drawing.Imaging.ImageAttributes()) { a.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = quanto }); e.Graphics.DrawImage(chegando, r, 0, 0, chegando.Width, chegando.Height, GraphicsUnit.Pixel, a); }
+        }
+        protected override void Dispose(bool tudo) { if (tudo) { if (fusao != null) fusao.Dispose(); if (chegando != null) chegando.Dispose(); if (paisagem != null) paisagem.Dispose(); chegando = paisagem = null; } base.Dispose(tudo); }
         protected override void OnShown(EventArgs e) { base.OnShown(e); Ajustar(); }
         public void Ajustar() { Win.SetWindowPos(Handle, new IntPtr(discreta ? 1 : -1), area.X, area.Y, area.Width, area.Height, discreta ? 0x10u : 0u); }
         protected override void WndProc(ref Message m)
@@ -45,7 +59,7 @@ namespace Formigueiro
 
     sealed class Protetor : ApplicationContext
     {
-        readonly Preferencias pref = Preferencias.Ler(); readonly List<Janela> janelas = new List<Janela>(); readonly Janela palco; readonly Stopwatch desde = Stopwatch.StartNew(); readonly int medir; readonly Rectangle? canto; readonly bool espelhar; readonly System.Windows.Forms.Timer vigia = new System.Windows.Forms.Timer { Interval = 1000 }; Thread desenho; Point? inicio;
+        readonly Preferencias pref = Preferencias.Ler(); readonly List<Janela> janelas = new List<Janela>(); readonly Janela palco; readonly Stopwatch desde = Stopwatch.StartNew(); readonly int medir; readonly Rectangle? canto; readonly bool espelhar, continuar; Extensao terra; readonly System.Windows.Forms.Timer vigia = new System.Windows.Forms.Timer { Interval = 1000 }; Thread desenho; Point? inicio;
         volatile bool fechando, apagado, bateria, noLimite, salvar; volatile int novoW, novoH; object alcaPalco; readonly ManualResetEvent salvou = new ManualResetEvent(false); string motivo = ""; double fechouEm; Exception falha;
 
         /// <summary>O desenho usa poucos milissegundos por quadro, mas precisa deles na hora: com prioridade baixa, qualquer outro programa trabalhando fazia a imagem engasgar. Quem cede a vez são as tarefas de fundo, na Oficina.</summary>
@@ -62,7 +76,7 @@ namespace Formigueiro
         Protetor(int medir, Rectangle? canto, Rectangle? outro)
         {
             this.medir = medir; this.canto = canto;
-            Screen dono = Win.Monitor(pref.monitor); palco = Abrir(canto ?? dono.Bounds); alcaPalco = palco.Handle; if (medir == 0 || canto == null) foreach (Screen s in Screen.AllScreens) if (s.DeviceName != dono.DeviceName) Abrir(s.Bounds); if (outro != null) Abrir(outro.Value); espelhar = pref.espelhar && janelas.Count > 1; if (medir == 0) { palco.Activate(); Cursor.Hide(); }
+            Screen dono = Win.Monitor(pref.monitor); palco = Abrir(canto ?? dono.Bounds); alcaPalco = palco.Handle; if (medir == 0 || canto == null) foreach (Screen s in Screen.AllScreens) if (s.DeviceName != dono.DeviceName) Abrir(s.Bounds); if (outro != null) Abrir(outro.Value); espelhar = pref.outros == Outros.Espelhar && janelas.Count > 1; continuar = pref.outros == Outros.Terra && janelas.Count > 1; if (medir == 0) { palco.Activate(); Cursor.Hide(); }
             novoW = palco.area.Width; novoH = palco.area.Height; bateria = Win.NaBateria; Win.AvisarMonitor(palco.Handle); vigia.Tick += delegate { Vigiar(); }; vigia.Start(); Vigiar(); desenho = new Thread(Desenhar) { Name = "desenho", IsBackground = true, Priority = Prioridade }; desenho.SetApartmentState(ApartmentState.MTA); desenho.Start(palco.Handle);
         }
         Janela Abrir(Rectangle a) { Janela j = new Janela(a, medir > 0); j.mexeu = Mexeu; j.Aviso += Avisado; j.encerrando = delegate { fechando = true; desenho.Join(4500); return true; }; j.FormClosed += delegate { Fechar("janela fechada"); }; janelas.Add(j); j.Show(); j.Ajustar(); return j; }
@@ -96,13 +110,13 @@ namespace Formigueiro
             Motor m = null; try
             {
                 notas = "janela " + desde.ElapsedMilliseconds + " ms, processo " + (int)(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds; m = Motor.Abrir(pref, delegate { return DateTime.Now; }, true); notas += ", colônia aberta aos " + desde.ElapsedMilliseconds + "; "; List<KeyValuePair<IntPtr, Size>> outras = new List<KeyValuePair<IntPtr, Size>>(); if (espelhar) palco.Invoke((MethodInvoker)delegate { for (int i = 1; i < janelas.Count; i++) outras.Add(new KeyValuePair<IntPtr, Size>(janelas[i].Handle, janelas[i].area.Size)); }); int w = novoW, h = novoH; long ini = m.c.passo;
-                if (!fechando) { bool menos = pref.movimento == Mov.Sim || pref.movimento == Mov.Windows && Win.MenosMovimento; s = new Sessao(pref, m, (IntPtr)alca, w, h, menos, false, outras); s.bateria = bateria; Laco(m, w, h); } passos = m.c.passo - ini; if (s != null) notas += s.notas + "qualidade final " + s.Grau + (s.sala != null ? ", " + s.sala.g.placa + (s.sala.g.semPlaca ? " pelo processador" : "") : "");
+                if (!fechando) { bool menos = pref.movimento == Mov.Sim || pref.movimento == Mov.Windows && Win.MenosMovimento; s = new Sessao(pref, m, (IntPtr)alca, w, h, menos, false, outras); s.bateria = bateria; if (continuar) terra = new Extensao(janelas, m.c.semente, pref, delegate { return fechando; }, delegate { return apagado || s.Dormindo; }, delegate { Sala x = s.sala; return x == null ? 1 : x.Brilho; }); Laco(m, w, h); } passos = m.c.passo - ini; if (s != null) notas += s.notas + "qualidade final " + s.Grau + (s.sala != null ? ", " + s.sala.g.placa + (s.sala.g.semPlaca ? " pelo processador" : "") : "");
             }
             catch (Exception e) { falha = e; Cofre.Anotar(e); while (!fechando) Thread.Sleep(100); }   // sem desenho a tela fica preta, como qualquer protetor
             finally { try { if (m != null) m.Encerrar(); } catch (Exception e) { Cofre.Anotar(e); } Liberar(); try { palco.BeginInvoke((MethodInvoker)Acabou); } catch (InvalidOperationException) { } }
         }
         /// <summary>Encerra as tarefas de fundo e devolve a placa de vídeo antes de o programa sair. Vem depois de gravar: se algo falhar aqui, a colônia já está no disco.</summary>
-        void Liberar() { if (s == null) return; double antes = desde.Elapsed.TotalMilliseconds; try { s.Dispose(); } catch (Exception e) { Cofre.Anotar(e); } notas += "; liberou em " + (int)(desde.Elapsed.TotalMilliseconds - antes) + " ms"; }
+        void Liberar() { if (terra != null) { terra.Esperar(6000); notas += "; " + terra.notas.TrimEnd(new[] { (char)59, (char)32 }); } if (s == null) return; double antes = desde.Elapsed.TotalMilliseconds; try { s.Dispose(); } catch (Exception e) { Cofre.Anotar(e); } notas += "; liberou em " + (int)(desde.Elapsed.TotalMilliseconds - antes) + " ms"; }
         void Laco(Motor m, int w, int h)
         {
             Stopwatch t = Stopwatch.StartNew(); double antes = t.Elapsed.TotalSeconds, amostra = 0; bool pediuApagar = false; while (!fechando)
