@@ -46,15 +46,16 @@ namespace Formigueiro
         /// <summary>Lê o diário até onde estiver inteiro. preso: o arquivo existe, mas não deu para ler agora; não é hora de começar outro.</summary>
         public static Historia Ler(int numero, out bool preso)
         {
-            preso = false; string a = Arquivo(numero); if (!File.Exists(a)) return null; byte[] tudo; try { tudo = Cofre.Ler(a); } catch (Exception e) { Cofre.Anotar(e); preso = true; return null; }
+            preso = false; string a = Arquivo(numero); if (!File.Exists(a)) return null; byte[] tudo; try { tudo = Cofre.Ler(a); } catch (Exception e) { Cofre.Anotar(e); preso = !Cofre.Defeito(e); return null; }
             try { using (MemoryStream s = new MemoryStream(tudo)) { byte[] v = Bloco(s); if (v == null) return null; Historia h = new Historia(); Soltar(v, h.Capa); h.fimBom = s.Position; while ((v = Bloco(s)) != null) { Registro r = new Registro(); Soltar(v, r.Passar); h.dias.Add(r); h.fimBom = s.Position; } h.sobra = h.fimBom < tudo.Length; return h; } } catch (Exception e) { Cofre.Anotar(e); return null; }
         }
         /// <summary>Acrescenta o dia que terminou. Se a colônia voltou de uma cópia mais antiga, os registros do futuro que não aconteceu saem.</summary>
         public void Anotar(Colonia c, DateTime q)
         {
             if (sobra) { File.Copy(Arquivo(numero), Cofre.Vaga(Arquivo(numero), "guardada")); sobra = false; }   // o que vem depois do estrago seria cortado
-            int m = 0; foreach (Registro r in dias) if (r.dia < c.eco.dia) m += r.marcos.Count; if (dias.Count > 0 && dias[dias.Count - 1].dia >= c.eco.dia) Refazer(dias.Where(r => r.dia < c.eco.dia).ToList()); m = dias.Sum(r => r.marcos.Count); Registro n = new Registro(c, q, Math.Min(m, c.eco.marcos.Count)); c.mundo.doDia.Clear(); byte[] v = Espremer(n.Passar);
-            using (FileStream s = new FileStream(Arquivo(numero), FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read)) { s.SetLength(fimBom); s.Position = fimBom; Bloco(s, v); s.Flush(true); fimBom = s.Position; } dias.Add(n);
+            int m = 0; foreach (Registro r in dias) if (r.dia < c.eco.dia) m += r.marcos.Count; if (dias.Count > 0 && dias[dias.Count - 1].dia >= c.eco.dia) Refazer(dias.Where(r => r.dia < c.eco.dia).ToList()); m = dias.Sum(r => r.marcos.Count); Registro n = new Registro(c, q, Math.Min(m, c.eco.marcos.Count)); long fim; byte[] v = Espremer(n.Passar);
+            using (FileStream s = new FileStream(Arquivo(numero), FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read)) { s.SetLength(fimBom); s.Position = fimBom; Bloco(s, v); s.Flush(true); fim = s.Position; }
+            fimBom = fim; dias.Add(n); c.mundo.doDia.Clear();   // só agora: se a escrita falhar, as escavações de hoje vão no registro seguinte
         }
         void Refazer(List<Registro> bons) { using (FileStream s = new FileStream(Arquivo(numero), FileMode.Open, FileAccess.ReadWrite, FileShare.Read)) { byte[] v = Bloco(s); if (v == null) return; long p = s.Position; foreach (Registro r in bons) { byte[] b = Bloco(s); if (b == null) break; p = s.Position; } s.SetLength(p); fimBom = p; } dias.Clear(); dias.AddRange(bons); }
 

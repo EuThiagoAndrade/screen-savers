@@ -64,7 +64,7 @@ namespace Formigueiro
         // ==================================================================== o fim de uma colônia
         void Encerramento(double dt)
         {
-            if (previa || m.noLimite || m.presa || m.pausado) return; if (fim == Fim.Nada && m.c.encerrada && !m.c.retrospectiva) { fim = Fim.Esperando; aposFim = 0; }
+            if (previa || m.noLimite || m.presa || m.diarioPreso || m.pausado) return; if (fim == Fim.Nada && m.c.encerrada && !m.c.retrospectiva) { fim = Fim.Esperando; aposFim = 0; }
             if (fim == Fim.Esperando) { aposFim += dt; if (aposFim < esperaDoFim) return; if (m.h == null || m.h.dias.Count < 2) { Visto(); return; } Passado p; try { p = new Passado(m.h); } catch (Exception e) { Cofre.Anotar(e); Visto(); return; } fim = Fim.Entrando; sala.Trocar(p.v, delegate { sala.passado = p; fim = Fim.Passando; }); }
             else if (fim == Fim.Passando && sala.passado.Acabou) { aposFim += dt; if (aposFim < esperaDoFim + 5) return; fim = Fim.Saindo; sala.Dizer(null, 0); sala.passado = null; sala.Trocar(m.c, Visto); }
         }

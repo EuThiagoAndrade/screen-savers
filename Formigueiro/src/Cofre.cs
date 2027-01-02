@@ -62,9 +62,11 @@ namespace Formigueiro
         static readonly string[] Copias = { "colonia.dat", "colonia.ant", "colonia-dia1.dat", "colonia-dia2.dat", "colonia-dia3.dat" };
         const string Ocupado = "Outro programa está usando o arquivo da colônia.";
         /// <summary>Setor ruim ou arquivo corrompido no próprio disco: esperar não resolve, é estrago mesmo.</summary>
-        static bool Defeito(Exception e) { int h = e.HResult & 0xFFFF; return e is IOException && (h == 23 || h == 1392); }
+        public static bool Defeito(Exception e) { int h = e.HResult & 0xFFFF; return e is IOException && (h == 23 || h == 1392); }
         /// <summary>Verdadeiro quando o arquivo mais novo da colônia já pode ser lido.</summary>
-        public static bool Legivel() { foreach (string n in Copias) { string a = Arq(n); if (!File.Exists(a)) continue; try { using (new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) return true; } catch (FileNotFoundException) { } catch (IOException e) { if (!Defeito(e)) return false; } catch (UnauthorizedAccessException) { return false; } } return true; }
+        public static bool Legivel() { foreach (string n in Copias) if (File.Exists(Arq(n))) return Solto(Arq(n)); return true; }
+        /// <summary>Uma espiada rápida: o arquivo pode ser lido agora, sem esperar.</summary>
+        public static bool Solto(string a) { try { using (new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) return true; } catch (FileNotFoundException) { return true; } catch (IOException e) { return Defeito(e); } catch (UnauthorizedAccessException) { return false; } }
         public static byte[] Ler(string a) { for (int i = 0; ; i++) { try { using (FileStream s = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { byte[] v = new byte[s.Length]; int n = 0, k; while (n < v.Length && (k = s.Read(v, n, v.Length - n)) > 0) n += k; if (n < v.Length) throw new IOException("leitura incompleta"); return v; } } catch (FileNotFoundException) { throw; } catch (IOException) { if (i >= 6) throw; System.Threading.Thread.Sleep(60); } catch (UnauthorizedAccessException) { if (i >= 6) throw; System.Threading.Thread.Sleep(60); } } }
         /// <summary>Um nome livre ao lado do arquivo, para guardar o antigo sem cobrir nada.</summary>
         public static string Vaga(string a, string motivo) { string b = Path.Combine(Path.GetDirectoryName(a), Path.GetFileNameWithoutExtension(a) + "-" + motivo + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)); for (int i = 1; ; i++) { string c = b + (i > 1 ? "-" + i : "") + ".dat"; if (!File.Exists(c)) return c; } }
