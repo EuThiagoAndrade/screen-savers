@@ -38,9 +38,13 @@ namespace Formigueiro
 
         void Capa(Fita f) { f.V(ref numero); f.V(ref nome); f.V(ref semente); f.V(ref fundada); if (f.lendo) inicial = new Mundo(); inicial.Passar(f); }
         /// <summary>Começa o diário de uma colônia nova, com o terreno ainda intacto. Se já houver um arquivo com esse número, ele é guardado com outro nome.</summary>
-        public static Historia Nova(Colonia c)
+        public static Historia Nova(Colonia c) { return Criar(CapaDe(c)); }
+        /// <summary>A primeira página do diário, com o terreno de agora. Guardada, serve para criar o arquivo mais tarde, se agora não der.</summary>
+        public static byte[] CapaDe(Colonia c) { return Espremer(new Historia { numero = c.numero, nome = c.nome, semente = c.semente, fundada = c.fundada, inicial = c.mundo }.Capa); }
+        /// <summary>O arquivo novo nasce inteiro com outro nome e só depois toma o lugar: se algo falhar, o antigo continua onde estava, e tentar de novo não junta restos.</summary>
+        public static Historia Criar(byte[] capa)
         {
-            Historia h = new Historia { numero = c.numero, nome = c.nome, semente = c.semente, fundada = c.fundada, inicial = c.mundo }; Directory.CreateDirectory(Cofre.Pasta); string a = Arquivo(c.numero); byte[] v = Espremer(h.Capa); if (File.Exists(a)) File.Move(a, Cofre.Vaga(a, "guardada")); using (FileStream s = new FileStream(a, FileMode.CreateNew, FileAccess.Write)) Bloco(s, v); h.fimBom = v.Length + 8; Soltar(v, h.Capa); return h;
+            Historia h = new Historia(); Soltar(capa, h.Capa); Directory.CreateDirectory(Cofre.Pasta); string a = Arquivo(h.numero), novo = Cofre.Arq("diario-" + h.numero + ".novo"); using (FileStream s = new FileStream(novo, FileMode.Create, FileAccess.Write)) { Bloco(s, capa); s.Flush(true); } if (File.Exists(a)) File.Move(a, Cofre.Vaga(a, "guardada")); File.Move(novo, a); h.fimBom = capa.Length + 8; return h;
         }
         public static Historia Ler(int numero) { bool preso; return Ler(numero, out preso); }
         /// <summary>Lê o diário até onde estiver inteiro. preso: o arquivo existe, mas não deu para ler agora; não é hora de começar outro.</summary>

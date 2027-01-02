@@ -65,20 +65,24 @@ namespace Formigueiro
         /// <summary>O desenho usa poucos milissegundos por quadro, mas precisa deles na hora: com prioridade baixa, qualquer outro programa trabalhando fazia a imagem engasgar. Quem cede a vez são as tarefas de fundo, na Oficina.</summary>
         public const ThreadPriority Prioridade = ThreadPriority.AboveNormal;
         /// <summary>medir: segundos de um teste discreto, atrás das outras janelas; 0 é o uso normal.</summary>
-        public static void Rodar(int medir, Rectangle? canto, Rectangle? outro)
+        public static void Rodar(int medir, Rectangle? canto, Rectangle? outro, Rectangle? depois)
         {
             using (Mutex so = new Mutex(false, "Local\\Formigueiro.Tela" + (medir > 0 ? ".Teste" : "")))
             {
                 bool meu; try { meu = so.WaitOne(8000); } catch (AbandonedMutexException) { meu = true; } if (!meu) return;
-                try { Application.Run(new Protetor(medir, canto, outro)); } finally { so.ReleaseMutex(); }
+                try { Application.Run(new Protetor(medir, canto, outro, depois)); } finally { so.ReleaseMutex(); }
             }
         }
-        Protetor(int medir, Rectangle? canto, Rectangle? outro)
+        Protetor(int medir, Rectangle? canto, Rectangle? outro, Rectangle? depois)
         {
             this.medir = medir; this.canto = canto;
-            Screen dono = Win.Monitor(pref.monitor); palco = Abrir(canto ?? dono.Bounds); alcaPalco = palco.Handle; if (medir == 0 || canto == null) foreach (Screen s in Screen.AllScreens) if (s.DeviceName != dono.DeviceName) Abrir(s.Bounds); if (outro != null) Abrir(outro.Value); espelhar = pref.outros == Outros.Espelhar && janelas.Count > 1; continuar = pref.outros == Outros.Terra && janelas.Count > 1; if (medir == 0) { palco.Activate(); Cursor.Hide(); }
+            Screen dono = Win.Monitor(pref.monitor); palco = Abrir(canto ?? dono.Bounds); alcaPalco = palco.Handle; if (medir == 0 || canto == null) foreach (Screen s in Screen.AllScreens) if (s.DeviceName != dono.DeviceName) Abrir(s.Bounds); if (outro != null) Abrir(outro.Value); espelhar = pref.outros == Outros.Espelhar; continuar = pref.outros == Outros.Terra;   /* mesmo com um monitor só: outro pode chegar no meio */ if (medir == 0) { palco.Activate(); Cursor.Hide(); }
             novoW = palco.area.Width; novoH = palco.area.Height; bateria = Win.NaBateria; Win.AvisarMonitor(palco.Handle); vigia.Tick += delegate { Vigiar(); }; vigia.Start(); Vigiar(); desenho = new Thread(Desenhar) { Name = "desenho", IsBackground = true, Priority = Prioridade }; desenho.SetApartmentState(ApartmentState.MTA); desenho.Start(palco.Handle);
+            if (depois != null) { System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 6000 }; t.Tick += delegate { t.Dispose(); if (!fechando) Chegou(depois.Value); }; t.Start(); }   // faz de conta que um monitor chegou: só para os testes
         }
+        /// <summary>Abre a janela de um monitor ligado no meio da sessão. Para espelhar, quem prepara a imagem é a linha do desenho.</summary>
+        void Chegou(Rectangle a) { Janela j = Abrir(a); if (espelhar) lock (chegadas) chegadas.Enqueue(new KeyValuePair<IntPtr, Size>(j.Handle, a.Size)); }
+        readonly Queue<KeyValuePair<IntPtr, Size>> chegadas = new Queue<KeyValuePair<IntPtr, Size>>();
         Janela Abrir(Rectangle a) { Janela j = new Janela(a, medir > 0); j.mexeu = Mexeu; j.Aviso += Avisado; j.encerrando = delegate { fechando = true; desenho.Join(4500); return true; }; j.FormClosed += delegate { Fechar("janela fechada"); }; janelas.Add(j); j.Show(); j.Ajustar(); return j; }
 
         // ==================================================================== quem usa o computador
@@ -100,7 +104,7 @@ namespace Formigueiro
         }
         void Reposicionar()
         {
-            if (fechando || canto != null) return; Screen[] ss = Screen.AllScreens; Screen dono = Win.Monitor(pref.monitor); palco.area = dono.Bounds; palco.Ajustar(); novoW = palco.area.Width; novoH = palco.area.Height; List<Screen> resto = ss.Where(s => s.DeviceName != dono.DeviceName).ToList(); for (int i = 1; i < janelas.Count; i++) if (i - 1 < resto.Count) { janelas[i].area = resto[i - 1].Bounds; janelas[i].Ajustar(); janelas[i].Show(); } else janelas[i].Hide(); for (int i = janelas.Count - 1; i < resto.Count; i++) Abrir(resto[i].Bounds);
+            if (fechando || canto != null) return; Screen[] ss = Screen.AllScreens; Screen dono = Win.Monitor(pref.monitor); palco.area = dono.Bounds; palco.Ajustar(); novoW = palco.area.Width; novoH = palco.area.Height; List<Screen> resto = ss.Where(s => s.DeviceName != dono.DeviceName).ToList(); for (int i = 1; i < janelas.Count; i++) if (i - 1 < resto.Count) { janelas[i].area = resto[i - 1].Bounds; janelas[i].Ajustar(); janelas[i].Show(); } else janelas[i].Hide(); for (int i = janelas.Count - 1; i < resto.Count; i++) Chegou(resto[i].Bounds);
         }
 
         // ==================================================================== desenho
@@ -123,6 +127,7 @@ namespace Formigueiro
             {
                 if (salvar) { salvar = false; m.GravarJa(); salvou.Set(); } if (apagado || s.Dormindo) { if (s.Dormindo && !pediuApagar) { pediuApagar = true; noLimite = true; if (pref.aoLimite == AoLimite.DesligarMonitor && medir == 0) { palco.BeginInvoke((MethodInvoker)Vigiar); Win.DesligarMonitor((IntPtr)alcaPalco); } } Thread.Sleep(100); antes = t.Elapsed.TotalSeconds; continue; }
                 double agora = t.Elapsed.TotalSeconds, falta = s.Intervalo - (agora - antes); if (falta > .0002) { Win.Esperar(falta); agora = t.Elapsed.TotalSeconds; } double dt = agora - antes; antes = agora; if (novoW != w || novoH != h) { w = novoW; h = novoH; s.Redimensionar(w, h); }
+                if (espelhar) lock (chegadas) while (chegadas.Count > 0) s.Acrescentar(chegadas.Dequeue());
                 s.bateria = bateria; noLimite = m.noLimite; s.Quadro(dt); if (quadros == 0) primeira = desde.Elapsed.TotalMilliseconds; quadros++; if (quadros > 90) { soma += dt; pior = Math.Max(pior, dt); if (dt > s.Intervalo * 2.2) lentos++; }
                 if (medir > 0 && agora - amostra >= Math.Max(10, medir / 40.0)) { amostra = agora; Process p = Process.GetCurrentProcess(); amostras.Add(string.Format(CultureInfo.InvariantCulture, "{0,6:0} s: {1:0} quadros/s, {2:0.0} ms por quadro, processador {3:0.0}%, memória {4} MB, malhas {5}, {6}", agora, 1 / s.Intervalo, s.ultimaMedia * 1000, s.ultimaCpu * 100, p.WorkingSet64 >> 20, s.sala.p.lotes.Count, s.sala.dir.atual == null ? "" : s.sala.dir.atual.assunto.ToString())); }
             }

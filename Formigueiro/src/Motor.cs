@@ -16,6 +16,8 @@ namespace Formigueiro
         public bool presa; bool dona; double tentou;
         /// <summary>Só o diário está preso. A colônia segue: as escavações se acumulam nela e entram no primeiro registro depois que ele for solto.</summary>
         public bool diarioPreso;
+        /// <summary>O diário ainda não pôde ser criado: a primeira página espera aqui, com o terreno de quando se tentou a primeira vez.</summary>
+        byte[] capa; public bool DiarioPendente { get { return capa != null; } }
         /// <summary>Quanto falta para o próximo passo, de 0 a 1. Serve para o desenho deslizar entre dois passos.</summary>
         public float Fracao { get { return (float)Math.Min(1, acumulado / Passo); } }
 
@@ -27,14 +29,15 @@ namespace Formigueiro
         }
         void Carregar(Preferencias p)
         {
-            Motor m = this; m.escreve = dona; m.presa = false; bool incerto = false; Colonia c = null; try { c = Cofre.Abrir(m.escreve, out m.aviso, out incerto); } catch (VersaoNova e) { m.escreve = false; m.aviso = e.Message + " Atualize o programa para continuar a história."; }
+            Motor m = this; m.capa = null; m.escreve = dona; m.presa = false; bool incerto = false; Colonia c = null; try { c = Cofre.Abrir(m.escreve, out m.aviso, out incerto); } catch (VersaoNova e) { m.escreve = false; m.aviso = e.Message + " Atualize o programa para continuar a história."; }
             if (incerto && dona) { m.escreve = false; m.presa = true; m.aviso += " A colônia fica parada até ele terminar."; }
             if (c != null && c.encerrada && c.retrospectiva && m.escreve) { Cofre.Registrar(c, relogio(), "a rainha morreu"); c = null; }
             bool nova = c == null; if (nova) c = NovaColonia(p.nome, relogio()); m.c = c; if (p.nome != "") c.nome = p.nome; if (nova && m.escreve) try { Cofre.Gravar(Cofre.Empacotar(c)); } catch (Exception e) { Cofre.Anotar(e); } AbrirDiario(nova); m.Ligar();
         }
         void AbrirDiario(bool nova)
         {
-            bool preso = false; h = nova ? null : Historia.Ler(c.numero, out preso); diarioPreso = preso && escreve; if (escreve && !preso && (h == null || h.semente != c.semente)) try { h = null; h = Historia.Nova(c); } catch (Exception e) { Cofre.Anotar(e); }
+            bool preso = false; if (nova) capa = null; h = nova ? null : Historia.Ler(c.numero, out preso); diarioPreso = preso && escreve; if (preso) return; if (!escreve || h != null && h.semente == c.semente) { capa = null; return; }
+            bool primeira = capa == null; h = null; try { if (primeira) capa = Historia.CapaDe(c); h = Historia.Criar(capa); capa = null; } catch (Exception e) { if (primeira) Cofre.Anotar(e); }   // as outras tentativas não enchem o registro de erros
         }
         /// <summary>Com o arquivo preso, tenta de novo a cada 5 segundos. Verdadeiro quando a colônia de verdade entrou no lugar da cópia.</summary>
         public bool Reabrir(Preferencias p, double dt) { if (!presa || (tentou += dt) < 5) return false; tentou = 0; if (!Cofre.Legivel()) return false; Carregar(p); return !presa; }
@@ -44,7 +47,7 @@ namespace Formigueiro
         public int Avancar(double dt)
         {
             if (pausado || noLimite || !escreve) return 0; if (dt < 0) dt = 0; if (dt > MaximoPorQuadro) dt = MaximoPorQuadro; sessao += dt; if (limite > 0 && sessao >= limite) { noLimite = true; acumulado = 0; GravarJa(); return 0; }
-            if (diarioPreso && (tentou += dt) >= 5) { tentou = 0; if (Cofre.Solto(Historia.Arquivo(c.numero))) AbrirDiario(false); }
+            if ((diarioPreso || capa != null) && (tentou += dt) >= 5) { tentou = 0; if (Cofre.Solto(Historia.Arquivo(c.numero))) AbrirDiario(false); }
             acumulado += dt; int n = 0; while (acumulado >= Passo - 1e-9) { acumulado -= Passo; if (acumulado < 0) acumulado = 0; UmPasso(); n++; } return n;
         }
         public double sessao;
