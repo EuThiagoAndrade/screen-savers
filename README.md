@@ -8,7 +8,7 @@ Protetores de tela que eu fiz para Windows. Cada um tem história própria e con
 
 | Protetor | O que aparece na tela | Como ver sem instalar | Situação |
 | --- | --- | --- | --- |
-| [Formigueiro](Formigueiro/LEIA-ME.md) | Uma colônia de saúvas em 3D. Ela cava, corta folhas, cultiva fungo, envelhece e, meses depois, dá lugar a outra. Só avança com o protetor na tela. | `Visitar.cmd` | Programa completo. Em 01/01/2027, faltava o teste longo em tela cheia |
+| [Formigueiro](Formigueiro/LEIA-ME.md) | Uma colônia de saúvas em 3D. Ela cava, corta folhas, cultiva fungo, envelhece e, meses depois, dá lugar a outra. Só avança com o protetor na tela. | `Visitar.cmd` | Programa completo. Em 01/01/2027, faltava testar a instalação e a tela cheia |
 | [Eu Te Dou a Lua](Eu%20Te%20Dou%20a%20Lua/LEIA-ME.md) | Um presente meu para a Wis. Numa ilhota no céu, eu prometo a Lua e passo dez noites tentando cumprir. Tem álbum no final e cenas para datas especiais. | `Assistir cena a cena.cmd` | Pronto |
 
 O nome de cada um leva ao guia completo: personalizar, resolver problemas e desinstalar.

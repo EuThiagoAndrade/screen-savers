@@ -29,6 +29,14 @@ No mesmo dia, ele aprovou a rainha sobre o fungo e a descida do caule.
 
 Os medidores são os comandos `defeitos`, `pe`, `paradas` e `engasgos` do simulador. Passaram a verificação completa, `tela` e `camera`. Ainda falta ver em tela cheia, com o responsável.
 
+## Teste de 60 minutos, em 01/01, em casa
+
+Programa de verdade (`0ea883e`), no ninho de 1100 dias, numa janela de 720x405 atrás das outras, com o computador em uso. Não é tela cheia.
+
+- **Fluidez:** 60 quadros por segundo em todas as medidas. De 211373 quadros, 22 atrasaram; o pior levou 182 ms. Não foi registrado em que momento, então não se sabe se foi na troca de cena.
+- **Memória:** média de 146 MB e maior uso de 239, medidos a cada 10 segundos, sem crescer ao longo da hora. Picos mais curtos que isso podem ter escapado.
+- **Fechar e reabrir:** fechou sem erro nas duas vezes. A colônia continuou do passo exato em que parou, sem arquivo estragado nem erro anotado. No minuto depois de reabrir, nenhum quadro atrasou.
+
 ## Revisão das cenas, em 29/12
 
 O responsável viu erros de câmera e blocos sumindo quando a formiga cavava. Todas as cenas foram gravadas e conferidas, e o que estava errado foi corrigido:
@@ -62,7 +70,7 @@ Aberto com dois cliques, sem instalar: 3 minutos e depois 6. Memória média de 
 Em 01/01 o responsável inverteu a ordem: primeiro a revisão, depois o teste longo, que assim já roda com o que a revisão corrigir.
 
 1. **Revisão do PR nº 1 por outra IA: feita em 01/01, pelo Codex (GPT-6).** Quatro achados, todos aceitos e corrigidos: diário íntegro que podia ser apagado, arquivo bloqueado tratado como estragado, trava solta antes da última gravação e falha do atalho sem aviso. **Conferência das correções: feita no mesmo dia.** Mais três achados, sobre o diário, todos aceitos e corrigidos: escavações perdidas quando a escrita falhava, sessão inteira sem registro quando só o diário estava preso, e um teste fraco. Essas últimas correções não foram revistas por outra IA. O PR fica como rascunho até o teste abaixo passar.
-2. **Testar no Windows, com o responsável e o computador livre (cerca de 2 horas), em casa ou, no trabalho, só com a liberação da TI:** instalar com `Instalar.cmd`, 60 minutos em tela cheia, fechar e reabrir para ver se a colônia continua, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir os picos de memória antes de publicar.
+2. **Testar no Windows, com o responsável (10 a 15 minutos), em casa ou, no trabalho, só com a liberação da TI.** Os 60 minutos já passaram em janela, como está acima. Falta: instalar com `Instalar.cmd`, deixar o protetor ligar sozinho, assistir uns 5 minutos em tela cheia, fechar com o mouse, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir antes de publicar.
 3. **Merge na `main`,** com a verificação passando no GitHub e a aprovação do responsável. As regras novas entram nesse mesmo PR. Antes, atualizar a situação do Formigueiro no `README.md`. Depois, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
 4. **No computador do trabalho:** `git pull` antes de continuar. As travas do Git já estão ligadas nos dois.
 
