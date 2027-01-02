@@ -16,7 +16,7 @@ Ele recomeçou a colônia, assistiu à versão `dc60a7f` e achou bem melhor. **E
 - **Perna nas costas da rainha:** com o apoio no teto ou embaixo do corpo, o joelho dobrava sobre as costas. Valia para todas as formigas. Agora cada perna abre para o seu lado. Nos closes da rainha em seis situações, de até 98% das olhadas para 0; em outras cenas, 3 em cerca de 6 mil.
 - **Outros monitores, opção nova "Continuar a terra":** uma paisagem parada, sem ninho, refeita a cada 10 minutos com a luz da hora (`src/Extensao.cs`). Não atrasou quadros; o uso de memória logo após a foto foi de 305 MB, contra 194 sem ela. As preferências antigas de quem espelhava continuam valendo.
 
-Passaram a verificação completa, `tela`, `camera` e `configurar`. **A opção nova só foi vista em janelas pequenas, não em dois monitores em tela cheia.** Estas mudanças não foram revistas por outra IA.
+Passaram a verificação completa, `tela`, `camera` e `configurar`. **A opção nova só foi vista em janelas pequenas, não em dois monitores em tela cheia.**
 
 ## Primeira revisão em tela cheia, em 02/01, em casa
 
@@ -82,7 +82,7 @@ Aberto com dois cliques, sem instalar: 3 minutos e depois 6. Memória média de 
 
 Em 01/01 o responsável inverteu a ordem: primeiro a revisão, depois o teste longo, que assim já roda com o que a revisão corrigir.
 
-1. **Revisão do PR nº 1 por outra IA: feita em 01/01, pelo Codex (GPT-6).** Quatro achados, todos aceitos e corrigidos: diário íntegro que podia ser apagado, arquivo bloqueado tratado como estragado, trava solta antes da última gravação e falha do atalho sem aviso. **Conferência das correções: feita no mesmo dia.** Mais três achados, sobre o diário, todos aceitos e corrigidos: escavações perdidas quando a escrita falhava, sessão inteira sem registro quando só o diário estava preso, e um teste fraco. Essas últimas correções não foram revistas por outra IA. O PR fica como rascunho até o passo abaixo.
+1. **Revisão do PR nº 1 por outra IA: feita em 01/01, pelo Codex (GPT-6).** Quatro achados, todos aceitos e corrigidos: diário íntegro que podia ser apagado, arquivo bloqueado tratado como estragado, trava solta antes da última gravação e falha do atalho sem aviso. **Conferência das correções: feita no mesmo dia.** Mais três achados, sobre o diário, todos aceitos e corrigidos: escavações perdidas quando a escrita falhava, sessão inteira sem registro quando só o diário estava preso, e um teste fraco. **Terceira rodada: feita em 02/01,** sobre tudo o que veio depois. Três achados, aceitos e corrigidos: diário que não era criado de novo na mesma sessão, monitor ligado no meio da sessão (também em **Espelhar**) e uma divisão por zero no simulador. Essas três correções só passaram pelos testes, sem nova revisão.
 2. **Rever em tela cheia, com o responsável: feito em 02/01.** Falta só ver a opção "Continuar a terra" nos dois monitores.
 3. **Merge na `main`,** com a verificação passando no GitHub e a aprovação do responsável. As regras novas entram nesse mesmo PR. Depois, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
 4. **No computador do trabalho:** `git pull` antes de continuar. As travas do Git já estão ligadas nos dois.

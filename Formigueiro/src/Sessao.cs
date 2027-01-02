@@ -59,6 +59,8 @@ namespace Formigueiro
         /// <summary>A prévia usa uma cópia só na memória: anda, mas nunca é gravada.</summary>
         void Ensaiar(double dt) { resto += Math.Min(dt, .25); while (resto >= .1) { resto -= .1; m.c.Passo(DateTime.Now, 1, pref.aranha == OpAranha.Sem); } fracao = (float)(resto / .1); }
         void Caiu(Exception e) { if (e != null) Cofre.Anotar(e); if (desdeQueda < 60) quedas++; else quedas = 1; desdeQueda = 0; if (quedas > 4) Environment.SetEnvironmentVariable("FORMIGUEIRO_SEM_PLACA", "1"); if (quedas > 8) throw new Exception("a placa de vídeo não voltou", e); Refazer(); }
+        /// <summary>Um monitor que chegou no meio da sessão passa a mostrar a mesma imagem.</summary>
+        public void Acrescentar(KeyValuePair<IntPtr, Size> o) { foreach (KeyValuePair<IntPtr, Size> x in outras) if (x.Key == o.Key) return; outras.Add(o); try { sala.Espelhar(o.Key, o.Value.Width, o.Value.Height); } catch (Exception e) { Cofre.Anotar(e); } }
         void Cumprimentar() { List<string> l = new List<string>(); if (m.aviso != null) l.Add(m.aviso); if (pref.resumo && !m.c.encerrada) l.AddRange(Historia.Resumo(m.c, m.h, DateTime.Now)); resumoMostrado = string.Join("\n", l.ToArray()); if (l.Count > 0) sala.Dizer(l.ToArray(), 10); }
 
         // ==================================================================== o fim de uma colônia

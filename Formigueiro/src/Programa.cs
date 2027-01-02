@@ -26,9 +26,9 @@ namespace Formigueiro
             try
             {
                 WF.Application.EnableVisualStyles(); long alca = 0; string modo = args.Length == 0 && Path.GetFileName(Assembly.GetExecutingAssembly().Location).StartsWith("visitar", StringComparison.OrdinalIgnoreCase) ? "visitar" : Argumentos.Ler(args, out alca);
-                if (modo == "s") Protetor.Rodar(0, null, null);
+                if (modo == "s") Protetor.Rodar(0, null, null, null);
                 else if (modo == "p") Previa.Rodar(new IntPtr(alca));
-                else if (modo == "medir") Protetor.Rodar((int)alca, Argumentos.Canto(args, "canto"), Argumentos.Canto(args, "outro"));
+                else if (modo == "medir") Protetor.Rodar((int)alca, Argumentos.Canto(args, "canto"), Argumentos.Canto(args, "outro"), Argumentos.Canto(args, "depois"));
                 else if (modo == "visitar") Visitar.Abrir();
                 else Configurar.Abrir(new IntPtr(alca)); return 0;
             }
