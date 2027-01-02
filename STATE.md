@@ -1,12 +1,27 @@
 # Onde estamos
 
-Atualizado em 01/01/2027.
+Atualizado em 02/01/2027.
 
 ## Situação
 
 - **Eu Te Dou a Lua:** pronto.
-- **Formigueiro:** programa completo, na branch `formigueiro`. Falta terminar os testes abaixo. A `main` ainda não tem o Formigueiro.
+- **Formigueiro:** programa completo, na branch `formigueiro`. Falta o responsável rever as cenas corrigidas em 02/01 e aprovar o merge. A `main` ainda não tem o Formigueiro.
 - **Governança:** níveis de risco, travas e verificação automática prontos na branch `formigueiro` desde 28/12. No GitHub, a `main` só bloqueia exclusão e reescrita do histórico, para todos. PR, aprovação e análise deixaram de ser obrigatórios, por decisão do responsável.
+
+## Tela cheia com o responsável, em 02/01, em casa
+
+Instalado com `Instalar.cmd` (código `0ea883e`), ligou sozinho depois de 1 minuto. Três exibições, a maior de 9 minutos: nenhuma queda, memória média de 189 MB e maior uso de 263. `powercfg /requests` mostrou o pedido de tela ligada só enquanto o protetor estava aberto. Win+L sem problema relatado.
+
+Ele fez seis observações. Corrigido e medido sem janela, com a versão anterior ao lado, em sete colônias e na fundação:
+
+- **Folhas atravessando a terra** na entrada, no túnel e na trilha: agora a folha se inclina para caber. Na colônia de 60 dias, na entrada, de 15,5% para 0; no pior caso das quatro colônias medidas, 0,9%.
+- **Rainha sumindo na curva do túnel:** curva mais larga, corpo no meio do vão e mais claro. No trecho da curva, coberta pela terra em 92 olhadas antes e 12 agora. Só muda em colônias novas; as salvas guardam o próprio mapa.
+- **Piscadas sobre o fungo:** a rainha girava aos saltos. Agora gira com inércia, e as piscadas dessa cena acabaram. O mesmo valia para as operárias, que também davam um passo sim, outro não.
+- **Boca do ninho:** achado na conferência. Quem saía caía até o fundo do buraco num passo só. Agora sobe pela parede, e quem passa perto dá a volta.
+- **Segundo monitor:** ficar apagado é o padrão do programa; **Espelhar** está na janela de configuração. Falta confirmar com ele se estava apagado ou mostrando a área de trabalho.
+- **Rejeito da escavação:** as operárias levam a terra para fora. A rainha, na fundação, não sobe com ela: a cena resume horas em cerca de um minuto. Mudar isso é decisão dele.
+
+Passaram a verificação completa, `tela` e `camera`. **As correções ainda não foram vistas em tela cheia.** O medidor novo é o comando `folhas`.
 
 ## Pente fino das cenas, em 01/01, em casa
 
@@ -27,7 +42,7 @@ Nessa exibição, o ninho cheio teve 35 quadros atrasados em 5 minutos. A causa 
 
 No mesmo dia, ele aprovou a rainha sobre o fungo e a descida do caule.
 
-Os medidores são os comandos `defeitos`, `pe`, `paradas` e `engasgos` do simulador. Passaram a verificação completa, `tela` e `camera`. Ainda falta ver em tela cheia, com o responsável.
+Os medidores são os comandos `defeitos`, `pe`, `paradas` e `engasgos` do simulador. Passaram a verificação completa, `tela` e `camera`.
 
 ## Teste de 60 minutos, em 01/01, em casa
 
@@ -37,25 +52,13 @@ Programa de verdade (`0ea883e`), no ninho de 1100 dias, numa janela de 720x405 a
 - **Memória:** média de 146 MB e maior uso de 239, medidos a cada 10 segundos, sem crescer ao longo da hora. Picos mais curtos que isso podem ter escapado.
 - **Fechar e reabrir:** fechou sem erro nas duas vezes. A colônia continuou do passo exato em que parou, sem arquivo estragado nem erro anotado. No minuto depois de reabrir, nenhum quadro atrasou.
 
-## Revisão das cenas, em 29/12
-
-O responsável viu erros de câmera e blocos sumindo quando a formiga cavava. Todas as cenas foram gravadas e conferidas, e o que estava errado foi corrigido:
-
-- a terra não some mais enquanto o túnel é cavado, e os pedaços trocam todos juntos. Uma versão simples do ninho inteiro fica na memória: em computador lento, a terra pode perder detalhe por um instante, mas não fica com buraco;
-- a câmera não repete a mesma tomada na fundação, nem fica no chão vazio depois que a rainha desce;
-- rainha, alados e operárias não atravessam mais a parede dos túneis;
-- capim e folhas não tapam a lente de perto, e o contorno picotado contra o céu acabou;
-- a plaquinha ficou maior, com letra escura sobre cal.
-
-Ainda falta ver isso em tela cheia, com o responsável.
-
 ## Instaladores e programas de segurança, em 29/12
 
 No computador do trabalho, o programa de segurança encerrou o `rundll32` que o `Instalar.cmd` chamava e avisou a TI. Os dois instaladores deixaram de chamar esse comando: agora só copiam e abrem a pasta da cópia. É mudança de nível 2 e vai no PR do Formigueiro.
 
 - O **Instalar** do botão direito usa o mesmo comando, chamado pelo próprio Windows. No trabalho, não instalar nem repetir o comando sem a liberação da TI.
 - O programa de segurança também anotou o próprio `Formigueiro.scr`, às 13:47 e às 13:53, sempre no fechamento. O arquivo sumiu da pasta do projeto por volta das 13:54, sem registro de quem o removeu. Até a TI responder, não gerar nem abrir `.scr` no trabalho, o que inclui `scripts/verificar.ps1`: a verificação roda no GitHub.
-- Falta testar a instalação completa no computador de casa.
+- A instalação completa foi testada em casa em 02/01, sem aviso do antivírus relatado.
 
 ## Teste em tela cheia, em 29/12, no trabalho
 
@@ -69,9 +72,9 @@ Aberto com dois cliques, sem instalar: 3 minutos e depois 6. Memória média de 
 
 Em 01/01 o responsável inverteu a ordem: primeiro a revisão, depois o teste longo, que assim já roda com o que a revisão corrigir.
 
-1. **Revisão do PR nº 1 por outra IA: feita em 01/01, pelo Codex (GPT-6).** Quatro achados, todos aceitos e corrigidos: diário íntegro que podia ser apagado, arquivo bloqueado tratado como estragado, trava solta antes da última gravação e falha do atalho sem aviso. **Conferência das correções: feita no mesmo dia.** Mais três achados, sobre o diário, todos aceitos e corrigidos: escavações perdidas quando a escrita falhava, sessão inteira sem registro quando só o diário estava preso, e um teste fraco. Essas últimas correções não foram revistas por outra IA. O PR fica como rascunho até o teste abaixo passar.
-2. **Testar no Windows, com o responsável (10 a 15 minutos), em casa ou, no trabalho, só com a liberação da TI.** Os 60 minutos já passaram em janela, como está acima. Falta: instalar com `Instalar.cmd`, deixar o protetor ligar sozinho, assistir uns 5 minutos em tela cheia, fechar com o mouse, `powercfg /requests` como administrador e Win+L. Observar se a imagem engasga na troca de cena; se engasgar, corrigir antes de publicar.
-3. **Merge na `main`,** com a verificação passando no GitHub e a aprovação do responsável. As regras novas entram nesse mesmo PR. Antes, atualizar a situação do Formigueiro no `README.md`. Depois, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
+1. **Revisão do PR nº 1 por outra IA: feita em 01/01, pelo Codex (GPT-6).** Quatro achados, todos aceitos e corrigidos: diário íntegro que podia ser apagado, arquivo bloqueado tratado como estragado, trava solta antes da última gravação e falha do atalho sem aviso. **Conferência das correções: feita no mesmo dia.** Mais três achados, sobre o diário, todos aceitos e corrigidos: escavações perdidas quando a escrita falhava, sessão inteira sem registro quando só o diário estava preso, e um teste fraco. Essas últimas correções não foram revistas por outra IA. O PR fica como rascunho até o passo abaixo.
+2. **Rever em tela cheia, com o responsável, em casa.** Instalar de novo com `Instalar.cmd`, para trocar a versão antiga pela corrigida, e assistir uns 5 minutos. A curva da fundação só aparece numa colônia nova.
+3. **Merge na `main`,** com a verificação passando no GitHub e a aprovação do responsável. As regras novas entram nesse mesmo PR. Antes, acertar a situação do Formigueiro no `README.md`. Depois, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
 4. **No computador do trabalho:** `git pull` antes de continuar. As travas do Git já estão ligadas nos dois.
 
 ## Melhoria futura
