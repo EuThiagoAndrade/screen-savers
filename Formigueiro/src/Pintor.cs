@@ -164,7 +164,8 @@ namespace Formigueiro
         public void Esperar() { if (espera == null) espera = g.Alvo(4, 4, Gpu.U8x4, 1); g.Limpar(espera, 0, 0, 0, 0); g.Ler(espera); }
         Recurso espera;
         public byte[] Imagem() { byte[] v = g.Ler(saida); for (int i = 0; i < v.Length; i += 4) { byte t = v[i]; v[i] = v[i + 2]; v[i + 2] = t; v[i + 3] = 255; } return v; }
-        public void Gravar(string arq) { byte[] v = Imagem(); using (Bitmap b = new Bitmap(w, h, PixelFormat.Format32bppRgb)) { BitmapData d = b.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, b.PixelFormat); Marshal.Copy(v, 0, d.Scan0, v.Length); b.UnlockBits(d); b.Save(arq, arq.EndsWith(".jpg") ? ImageFormat.Jpeg : ImageFormat.Png); } }
+        public Bitmap Foto() { byte[] v = Imagem(); Bitmap b = new Bitmap(w, h, PixelFormat.Format32bppRgb); BitmapData d = b.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, b.PixelFormat); Marshal.Copy(v, 0, d.Scan0, v.Length); b.UnlockBits(d); return b; }
+        public void Gravar(string arq) { using (Bitmap b = Foto()) { b.Save(arq, arq.EndsWith(".jpg") ? ImageFormat.Jpeg : ImageFormat.Png); } }
     }
 
     static class Recursos

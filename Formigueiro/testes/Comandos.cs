@@ -2,7 +2,7 @@ namespace Formigueiro
 {
     static partial class Simulador
     {
-        const string Lista = "economia [colônias], planos [quantos], folhaplanos arquivo [semente] [quantos], vida [colônias] [semanas] [aceleração] [pasta], estado, matar pasta (uso interno), ciclo [sementes], texturas assets saída, amostras pasta [semente], camera [minutos] [amostra], foto (ver Fotos.cs), defeitos amostra segundos [assuntos] [pasta] [sorte], pe amostra segundos pasta, folhas amostra segundos [pasta], paradas amostra [minutos], engasgos amostra segundos [sorte] [largura altura], aberto (ver TestesTela.cs), abertura, filme e perfil (ver Filmes.cs e Fotos.cs), tela, fim pasta prefixo, ceu, longa pasta minutos [real], picos pasta segundos [sorte], diario semente dias pasta [número] [nome], visitar pasta prefixo, configurar pasta prefixo, preparar pasta [amostra], bancada arquivo [soldado] [giro] [incl] [zoom]";
+        const string Lista = "economia [colônias], planos [quantos], folhaplanos arquivo [semente] [quantos], vida [colônias] [semanas] [aceleração] [pasta], estado, matar pasta (uso interno), ciclo [sementes], texturas assets saída, amostras pasta [semente], camera [minutos] [amostra], foto (ver Fotos.cs), defeitos amostra segundos [assuntos] [pasta] [sorte], pe amostra segundos pasta, folhas amostra segundos [pasta], paradas amostra [minutos], engasgos amostra segundos [sorte] [largura altura], aberto (ver TestesTela.cs), terra semente largura altura hora arquivo, abertura, filme e perfil (ver Filmes.cs e Fotos.cs), tela, fim pasta prefixo, ceu, longa pasta minutos [real], picos pasta segundos [sorte], diario semente dias pasta [número] [nome], visitar pasta prefixo, configurar pasta prefixo, preparar pasta [amostra], bancada arquivo [soldado] [giro] [incl] [zoom]";
         static bool Comando(string c, string[] a)
         {
             if (c == "economia") { TestarEconomia(a.Length > 1 ? int.Parse(a[1]) : 200); return true; }
@@ -18,6 +18,7 @@ namespace Formigueiro
             if (c == "camera") { TestarCamera(a.Length > 1 ? double.Parse(a[1], I) : 30, a.Length > 2 ? a[2] : null); return true; }
             if (c == "preparar") { Preparar(a[1], a.Length > 2 ? a[2] : null); return true; }
             if (c == "tela") { TestarTela(); return true; }
+            if (c == "terra") { System.Diagnostics.Stopwatch s = System.Diagnostics.Stopwatch.StartNew(); using (System.Drawing.Bitmap b = Extensao.Fotografar(long.Parse(a[1]), new Preferencias { cidade = "Cuiabá" }, int.Parse(a[2]), int.Parse(a[3]), 1, new System.DateTime(2026, 6, 10, int.Parse(a[4]), 0, 0, System.DateTimeKind.Utc))) { System.Console.WriteLine("terra em " + s.ElapsedMilliseconds + " ms, " + b.Width + "x" + b.Height); b.Save(a[5]); } return true; }
             if (c == "diario") { Diario(long.Parse(a[1]), int.Parse(a[2]), a[3], a.Length > 4 ? int.Parse(a[4]) : 1, a.Length > 5 ? a[5] : ""); return true; }
             if (c == "visitar") { VerVisitar(a[1], a[2]); return true; }
             if (c == "configurar") { VerConfigurar(a[1], a[2]); return true; }

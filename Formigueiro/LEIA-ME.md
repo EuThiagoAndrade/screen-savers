@@ -60,7 +60,8 @@ Na janela de proteção de tela do Windows, clique em **Configurações**. O pad
 - acelerar o ritmo em 2 ou 4 vezes (a colônia vive mais depressa; o passo das formigas não muda);
 - deixar a aranha de perto, só de longe ou fora da história;
 - escolher entre a câmera de documentário, uma mais próxima e o plano aberto fixo;
-- escolher a cidade, o monitor e o quanto a tela escurece à noite;
+- escolher a cidade e o quanto a tela escurece à noite;
+- escolher o monitor da colônia e o que os outros mostram: nada, a mesma imagem ou a continuação da terra, sem o ninho;
 - reduzir os movimentos da câmera;
 - recomeçar a colônia. A atual vai para o Livro e não dá para voltar atrás.
 

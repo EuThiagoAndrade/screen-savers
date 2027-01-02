@@ -5,10 +5,20 @@ Atualizado em 02/01/2027.
 ## Situação
 
 - **Eu Te Dou a Lua:** pronto.
-- **Formigueiro:** programa completo, na branch `formigueiro`. Falta o responsável rever as cenas corrigidas em 02/01 e aprovar o merge. A `main` ainda não tem o Formigueiro.
+- **Formigueiro:** programa completo, na branch `formigueiro`. O responsável reviu as cenas em 02/01 e considera pronto para produção. Falta ele aprovar o merge. A `main` ainda não tem o Formigueiro.
 - **Governança:** níveis de risco, travas e verificação automática prontos na branch `formigueiro` desde 28/12. No GitHub, a `main` só bloqueia exclusão e reescrita do histórico, para todos. PR, aprovação e análise deixaram de ser obrigatórios, por decisão do responsável.
 
-## Tela cheia com o responsável, em 02/01, em casa
+## Segunda revisão em tela cheia, em 02/01, em casa
+
+Ele recomeçou a colônia, assistiu à versão `dc60a7f` e achou bem melhor. **Espelhar** funcionou nos dois monitores. Pediu três coisas, feitas no mesmo dia e medidas sem janela:
+
+- **Buraco que se fechava na fundação:** era de propósito, como na natureza. Agora a boca fica aberta, e o desabamento também não a fecha mais. Só aparece em colônia nova.
+- **Perna nas costas da rainha:** com o apoio no teto ou embaixo do corpo, o joelho dobrava sobre as costas. Valia para todas as formigas. Agora cada perna abre para o seu lado. Nos closes da rainha em seis situações, de até 98% das olhadas para 0; em outras cenas, 3 em cerca de 6 mil.
+- **Outros monitores, opção nova "Continuar a terra":** uma paisagem parada, sem ninho, refeita a cada 10 minutos com a luz da hora (`src/Extensao.cs`). Não atrasou quadros; o uso de memória logo após a foto foi de 305 MB, contra 194 sem ela. As preferências antigas de quem espelhava continuam valendo.
+
+Passaram a verificação completa, `tela`, `camera` e `configurar`. **A opção nova só foi vista em janelas pequenas, não em dois monitores em tela cheia.** Estas mudanças não foram revistas por outra IA.
+
+## Primeira revisão em tela cheia, em 02/01, em casa
 
 Instalado com `Instalar.cmd` (código `0ea883e`), ligou sozinho depois de 1 minuto. Três exibições, a maior de 9 minutos: nenhuma queda, memória média de 189 MB e maior uso de 263. `powercfg /requests` mostrou o pedido de tela ligada só enquanto o protetor estava aberto. Win+L sem problema relatado.
 
@@ -18,10 +28,10 @@ Ele fez seis observações. Corrigido e medido sem janela, com a versão anterio
 - **Rainha sumindo na curva do túnel:** curva mais larga, corpo no meio do vão e mais claro. No trecho da curva, coberta pela terra em 92 olhadas antes e 12 agora. Só muda em colônias novas; as salvas guardam o próprio mapa.
 - **Piscadas sobre o fungo:** a rainha girava aos saltos. Agora gira com inércia, e as piscadas dessa cena acabaram. O mesmo valia para as operárias, que também davam um passo sim, outro não.
 - **Boca do ninho:** achado na conferência. Quem saía caía até o fundo do buraco num passo só. Agora sobe pela parede, e quem passa perto dá a volta.
-- **Segundo monitor:** ficar apagado é o padrão do programa; **Espelhar** está na janela de configuração. Falta confirmar com ele se estava apagado ou mostrando a área de trabalho.
+- **Segundo monitor:** ficar apagado é o padrão do programa; **Espelhar** está na janela de configuração.
 - **Rejeito da escavação:** as operárias levam a terra para fora. A rainha, na fundação, não sobe com ela: a cena resume horas em cerca de um minuto. Mudar isso é decisão dele.
 
-Passaram a verificação completa, `tela` e `camera`. **As correções ainda não foram vistas em tela cheia.** O medidor novo é o comando `folhas`.
+O medidor novo é o comando `folhas`.
 
 ## Pente fino das cenas, em 01/01, em casa
 
@@ -73,8 +83,8 @@ Aberto com dois cliques, sem instalar: 3 minutos e depois 6. Memória média de 
 Em 01/01 o responsável inverteu a ordem: primeiro a revisão, depois o teste longo, que assim já roda com o que a revisão corrigir.
 
 1. **Revisão do PR nº 1 por outra IA: feita em 01/01, pelo Codex (GPT-6).** Quatro achados, todos aceitos e corrigidos: diário íntegro que podia ser apagado, arquivo bloqueado tratado como estragado, trava solta antes da última gravação e falha do atalho sem aviso. **Conferência das correções: feita no mesmo dia.** Mais três achados, sobre o diário, todos aceitos e corrigidos: escavações perdidas quando a escrita falhava, sessão inteira sem registro quando só o diário estava preso, e um teste fraco. Essas últimas correções não foram revistas por outra IA. O PR fica como rascunho até o passo abaixo.
-2. **Rever em tela cheia, com o responsável, em casa.** Instalar de novo com `Instalar.cmd`, para trocar a versão antiga pela corrigida, e assistir uns 5 minutos. A curva da fundação só aparece numa colônia nova.
-3. **Merge na `main`,** com a verificação passando no GitHub e a aprovação do responsável. As regras novas entram nesse mesmo PR. Antes, acertar a situação do Formigueiro no `README.md`. Depois, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
+2. **Rever em tela cheia, com o responsável: feito em 02/01.** Falta só ver a opção "Continuar a terra" nos dois monitores.
+3. **Merge na `main`,** com a verificação passando no GitHub e a aprovação do responsável. As regras novas entram nesse mesmo PR. Depois, apagar a branch `formigueiro` exige retirar no GitHub a regra que a protege.
 4. **No computador do trabalho:** `git pull` antes de continuar. As travas do Git já estão ligadas nos dois.
 
 ## Melhoria futura
